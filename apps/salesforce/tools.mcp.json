@@ -1,0 +1,859 @@
+{
+  "server": {
+    "name": "platform/sobject-all",
+    "display_name": "SObject All",
+    "endpoint": "https://api.salesforce.com/platform/mcp/v1/platform/sobject-all",
+    "sandbox_endpoint": "https://api.salesforce.com/platform/mcp/v1/sandbox/platform/sobject-all",
+    "transport": "unverified (docs do not state it; Streamable HTTP is the assumption)",
+    "protocol": "JSON-RPC 2.0 (MCP); protocol revision not published",
+    "auth": "per-user OAuth 2.0 with PKCE",
+    "oauth_scopes": [
+      "mcp_api"
+    ],
+    "oauth_scopes_note": "Server-level scope from the overview page and the GA blog. No per-tool scopes are documented anywhere. External Client Apps additionally use refresh_token.",
+    "docs": "https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-all.html",
+    "docs_last_updated": null,
+    "docs_captured_on": "2026-08-17",
+    "replicated_on": "2026-08-17",
+    "status": "Generally available (GA announced 2026-04-29, Spring '26 release)",
+    "tool_names_on_wire": "bare, unprefixed — verified from guide/postman-testing.html {\"method\":\"tools/call\",\"params\":{\"name\":\"soqlQuery\",\"arguments\":{...}}}"
+  },
+  "profiles": {
+    "platform/sobject-all": {
+      "display_name": "SObject All",
+      "docs_description": "Full CRUD operations (create, read, update, delete) plus query and search across all Salesforce objects",
+      "endpoint": "https://api.salesforce.com/platform/mcp/v1/platform/sobject-all",
+      "status": "GA",
+      "tools": [
+        "getObjectSchema",
+        "soqlQuery",
+        "find",
+        "getUserInfo",
+        "listRecentSobjectRecords",
+        "getRelatedRecords",
+        "createSobjectRecord",
+        "updateSobjectRecord",
+        "updateRelatedRecord",
+        "deleteSobjectRecord",
+        "deleteRelatedRecord"
+      ]
+    },
+    "platform/sobject-reads": {
+      "display_name": "SObject Reads",
+      "docs_description": "Read and query only, no mutations",
+      "endpoint": "https://api.salesforce.com/platform/mcp/v1/platform/sobject-reads",
+      "status": "GA",
+      "tools": [
+        "getObjectSchema",
+        "soqlQuery",
+        "find",
+        "getUserInfo",
+        "listRecentSobjectRecords",
+        "getRelatedRecords"
+      ]
+    },
+    "platform/sobject-mutations": {
+      "display_name": "SObject Mutations",
+      "docs_description": "Create and update operations, no delete",
+      "endpoint": "https://api.salesforce.com/platform/mcp/v1/platform/sobject-mutations",
+      "status": "GA",
+      "tools": [
+        "getObjectSchema",
+        "soqlQuery",
+        "find",
+        "createSobjectRecord",
+        "updateSobjectRecord",
+        "updateRelatedRecord"
+      ]
+    },
+    "platform/sobject-deletes": {
+      "display_name": "SObject Deletes",
+      "docs_description": "Delete operations only",
+      "endpoint": "https://api.salesforce.com/platform/mcp/v1/platform/sobject-deletes",
+      "status": "GA",
+      "tools": [
+        "getObjectSchema",
+        "soqlQuery",
+        "find",
+        "deleteSobjectRecord",
+        "deleteRelatedRecord"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "getObjectSchema",
+      "description": "Returns Salesforce schema information optimized for LLM consumption. Call with no parameters first to get a compact index of all queryable business objects — significantly smaller than the raw Describe API. Then call with a specific object name to get field-level details when constructing queries or mutations. Includes admin-authored guidance about data quality and business definitions alongside the standard schema (e.g., “use Calculated_ACV__c instead of Amount for accurate forecasting”).\n\nTwo modes:\n\n- Index mode (no parameters): Compact list of all business objects with descriptions and relationships\n- Detail mode (with object name): Full field schema plus any contextual admin guidance",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "object-name": {
+            "type": "string",
+            "description": "API name of the object. Omit to get the compact index of all objects."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$ref": "#/$defs/SchemaInfo",
+        "$defs": {
+          "SchemaInfo": {
+            "type": "object",
+            "description": "Index mode: compact list of queryable objects with descriptions. Detail mode: full field schema with types, required flags, picklist values, relationships, and any admin-authored guidance.",
+            "$comment": "Deliberately unspecified beyond 'an object'. The docs describe the payload only as 'optimized for LLM consumption' and 'significantly smaller than the raw Describe API' — no sample response, no field names, no JSON, and no statement of which objects count as 'queryable business objects'. Inventing an index/detail shape here would publish a contract the vendor never described.",
+            "additionalProperties": true
+          }
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "salesforce.requestType": "GetObjectSchemaRequest",
+        "salesforce.responseType": "SchemaInfo",
+        "salesforce.typeNamesProvenance": "ours — the docs publish no request/response message names",
+        "salesforce.oauthScopes": [
+          "mcp_api"
+        ],
+        "salesforce.oauthScopesProvenance": "server-level scope mcp_api (overview page and GA blog); no per-tool scopes are documented",
+        "salesforce.server": "platform/sobject-all",
+        "salesforce.servers": [
+          "platform/sobject-all",
+          "platform/sobject-reads",
+          "platform/sobject-mutations",
+          "platform/sobject-deletes"
+        ],
+        "salesforce.descriptionProvenance": "verbatim (sobject-all page)",
+        "salesforce.inputDescriptionProvenance": "verbatim (sobject-all page Inputs table)",
+        "salesforce.outputSchemaProvenance": "documented-prose-only (shape undocumented)",
+        "salesforce.annotationProvenance": "readOnlyHint documented by name ('schema lookups'); destructiveHint, idempotentHint and openWorldHint are ours"
+      }
+    },
+    {
+      "name": "soqlQuery",
+      "description": "Executes a SOQL query to retrieve Salesforce records. This is the primary way to read data when you know which object and fields you need. SOQL syntax: SELECT fields FROM Object WHERE conditions ORDER BY field LIMIT n. Supports relationship queries to traverse lookups (e.g., Contact.Account.Name) and subqueries for child records (e.g., SELECT Id FROM Contacts). Always include a WHERE clause to filter results and a LIMIT clause to control result size. For large objects, filter on indexed fields (Id, Name, foreign keys, External IDs) to avoid timeout errors. Maximum 50,000 total records per transaction across all queries.\n\nExample: SELECT Id, Name, Industry FROM Account WHERE Industry = 'Technology' LIMIT 100\n\nUse SOQL when you know which object contains your data and need precise filtering, sorting, aggregation, or relationship traversal. Use find instead when searching across multiple objects for a term that could appear anywhere.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "A valid SOQL query string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "array",
+        "description": "Array of matching records with the fields specified in the SELECT clause.",
+        "$comment": "An array, exactly as the Outputs sentence says — no {totalSize, done, records} envelope and no nextRecordsUrl, because neither is documented on this surface. Pagination is documented nowhere for the SObject servers; the only size statements are the 50,000-per-transaction cap and 'include a LIMIT'.",
+        "items": {
+          "$ref": "#/$defs/SobjectRecord"
+        },
+        "$defs": {
+          "FieldValue": {
+            "$comment": "Any JSON value. The docs type body only as 'object' with the prose 'Field-value pairs'; they never state whether values are JSON-native (number/boolean/null) or strings, nor the accepted date/datetime literal format. Left unconstrained rather than invented."
+          },
+          "SobjectRecord": {
+            "type": "object",
+            "$comment": "A single returned record. The docs name no keys and show no record envelope: 'records with the fields specified in the SELECT clause' is the whole contract. Modelled as an open map of field API name to value; the REST 'attributes' sub-object and the {totalSize, done, records} envelope are NOT asserted here because they are inference from the REST API, not from these pages.",
+            "additionalProperties": {
+              "$ref": "#/$defs/FieldValue"
+            }
+          }
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "salesforce.requestType": "SoqlQueryRequest",
+        "salesforce.responseType": "SobjectRecordArray",
+        "salesforce.typeNamesProvenance": "ours — the docs publish no request/response message names",
+        "salesforce.oauthScopes": [
+          "mcp_api"
+        ],
+        "salesforce.oauthScopesProvenance": "server-level scope mcp_api (overview page and GA blog); no per-tool scopes are documented",
+        "salesforce.server": "platform/sobject-all",
+        "salesforce.servers": [
+          "platform/sobject-all",
+          "platform/sobject-reads",
+          "platform/sobject-mutations",
+          "platform/sobject-deletes"
+        ],
+        "salesforce.descriptionProvenance": "verbatim (sobject-all page)",
+        "salesforce.inputDescriptionProvenance": "verbatim (sobject-all page Inputs table)",
+        "salesforce.outputSchemaProvenance": "documented-prose-only (record shape undocumented)",
+        "salesforce.annotationProvenance": "readOnlyHint documented by name ('SOQL queries'); destructiveHint, idempotentHint and openWorldHint are ours"
+      }
+    },
+    {
+      "name": "find",
+      "description": "Executes a text search across multiple Salesforce objects simultaneously. Use this instead of soql_query when searching for a term that could exist in multiple object types, when you don’t know which object contains the data, or when you need relevance-ranked text matching. Returns a maximum of 2,000 records total. Use search groups to narrow scope: IN ALL FIELDS (default), IN NAME FIELDS, IN EMAIL FIELDS, or IN PHONE FIELDS.\n\nExample: FIND {Acme} IN NAME FIELDS RETURNING Account(Id, Name), Contact(Id, Name, Email)\n\nUse find for “find me anything matching X” scenarios. It cannot traverse relationships or sort by field values — if you need related records after finding matches, follow up with a soql_query using the returned IDs.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "search": {
+            "type": "string",
+            "description": "A valid SOSL search string (e.g., FIND {Acme} IN NAME FIELDS RETURNING Account(Id, Name))"
+          }
+        },
+        "required": [
+          "search"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$ref": "#/$defs/SearchResultGroups",
+        "$defs": {
+          "FieldValue": {
+            "$comment": "Any JSON value. The docs type body only as 'object' with the prose 'Field-value pairs'; they never state whether values are JSON-native (number/boolean/null) or strings, nor the accepted date/datetime literal format. Left unconstrained rather than invented."
+          },
+          "SearchResultGroups": {
+            "type": "object",
+            "description": "Search result groups by object type, each containing matched records with the requested fields.",
+            "$comment": "Modelled as a map keyed by sObject API name so that no key name has to be invented; the documented prose only commits to 'groups by object type'. NOTE the unresolved conflict recorded in reference/find.txt: Salesforce REST returns a flat 'searchRecords' array, which contradicts the grouping this sentence describes. Whether the 2,000-record cap applies per group or across all groups is also undocumented, as is the ordering of groups and of records within a group.",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/SobjectRecord"
+              }
+            }
+          },
+          "SobjectRecord": {
+            "type": "object",
+            "$comment": "A single returned record. The docs name no keys and show no record envelope: 'records with the fields specified in the SELECT clause' is the whole contract. Modelled as an open map of field API name to value; the REST 'attributes' sub-object and the {totalSize, done, records} envelope are NOT asserted here because they are inference from the REST API, not from these pages.",
+            "additionalProperties": {
+              "$ref": "#/$defs/FieldValue"
+            }
+          }
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "salesforce.requestType": "FindRequest",
+        "salesforce.responseType": "SearchResultGroups",
+        "salesforce.typeNamesProvenance": "ours — the docs publish no request/response message names",
+        "salesforce.oauthScopes": [
+          "mcp_api"
+        ],
+        "salesforce.oauthScopesProvenance": "server-level scope mcp_api (overview page and GA blog); no per-tool scopes are documented",
+        "salesforce.server": "platform/sobject-all",
+        "salesforce.servers": [
+          "platform/sobject-all",
+          "platform/sobject-reads",
+          "platform/sobject-mutations",
+          "platform/sobject-deletes"
+        ],
+        "salesforce.descriptionProvenance": "verbatim (sobject-all page)",
+        "salesforce.inputDescriptionProvenance": "verbatim (sobject-all page Inputs table)",
+        "salesforce.outputSchemaProvenance": "documented-prose-only; grouping conflicts with REST's flat searchRecords",
+        "salesforce.annotationProvenance": "readOnlyHint implied by the read-operation class statement, not named; the other three are ours"
+      }
+    },
+    {
+      "name": "getUserInfo",
+      "description": "Returns the currently authenticated user’s identity and context — User ID, name, email, role, profile, manager, local time, and timezone. Call this when you need to personalize responses, filter queries to “my” records using the returned User ID, or apply the user’s time and locale when interpreting date-based requests.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$ref": "#/$defs/IdentityInfo",
+        "$defs": {
+          "IdentityInfo": {
+            "type": "object",
+            "description": "Identity object with user ID, full name, email, username, profile, role, manager, local time, and timezone.",
+            "$comment": "No key names anywhere in the docs, so none are asserted. 'Identity object' is named as a type but never defined. Also unresolved: the description lists 8 items and calls one of them 'name' while the Outputs line lists 9 and calls it 'full name' plus adds 'username'; postman-testing.html adds a 'preferences' item that is never enumerated; 'local time' has no stated format; 'timezone' is presumably an IANA id but the page never says so; and the description tells the agent to apply the user's 'locale' although no locale field is ever said to be returned.",
+            "additionalProperties": true
+          }
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "salesforce.requestType": "GetUserInfoRequest",
+        "salesforce.responseType": "IdentityInfo",
+        "salesforce.typeNamesProvenance": "ours — the docs publish no request/response message names",
+        "salesforce.oauthScopes": [
+          "mcp_api"
+        ],
+        "salesforce.oauthScopesProvenance": "server-level scope mcp_api (overview page and GA blog); no per-tool scopes are documented",
+        "salesforce.server": "platform/sobject-all",
+        "salesforce.servers": [
+          "platform/sobject-all",
+          "platform/sobject-reads"
+        ],
+        "salesforce.descriptionProvenance": "verbatim (sobject-all page)",
+        "salesforce.inputDescriptionProvenance": "verbatim (sobject-all page Inputs table)",
+        "salesforce.outputSchemaProvenance": "documented-prose-only (no key names documented)",
+        "salesforce.annotationProvenance": "readOnlyHint implied by the read-operation class statement, not named; the other three are ours"
+      }
+    },
+    {
+      "name": "listRecentSobjectRecords",
+      "description": "Returns records of a specific type that the user recently viewed or modified. Use this as a starting point when the user refers to “my accounts,” “recent cases,” or “that opportunity I was looking at” without providing specific record IDs or names. Returns records ordered by last viewed date.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "sobject-name": {
+            "type": "string",
+            "description": "API name of the object (e.g., Account, Case, Opportunity)"
+          }
+        },
+        "required": [
+          "sobject-name"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "array",
+        "description": "Array of recently viewed records of the specified type, ordered by last viewed date.",
+        "$comment": "No cap, no page token and no history depth are documented, and the docs never say what 'recently viewed or modified' is computed from — note the description says 'viewed or modified' while both the ordering clause and the Outputs line say only 'last viewed date'.  The Outputs sentence is byte-identical on sobject-all and sobject-reads and keeps 'ordered by last viewed date' on both, even though the sobject-reads *description* drops that ordering sentence — so the guarantee is stated once, not twice, on the scoped server.",
+        "items": {
+          "$ref": "#/$defs/SobjectRecord"
+        },
+        "$defs": {
+          "FieldValue": {
+            "$comment": "Any JSON value. The docs type body only as 'object' with the prose 'Field-value pairs'; they never state whether values are JSON-native (number/boolean/null) or strings, nor the accepted date/datetime literal format. Left unconstrained rather than invented."
+          },
+          "SobjectRecord": {
+            "type": "object",
+            "$comment": "A single returned record. The docs name no keys and show no record envelope: 'records with the fields specified in the SELECT clause' is the whole contract. Modelled as an open map of field API name to value; the REST 'attributes' sub-object and the {totalSize, done, records} envelope are NOT asserted here because they are inference from the REST API, not from these pages.",
+            "additionalProperties": {
+              "$ref": "#/$defs/FieldValue"
+            }
+          }
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "salesforce.requestType": "ListRecentSobjectRecordsRequest",
+        "salesforce.responseType": "SobjectRecordArray",
+        "salesforce.typeNamesProvenance": "ours — the docs publish no request/response message names",
+        "salesforce.oauthScopes": [
+          "mcp_api"
+        ],
+        "salesforce.oauthScopesProvenance": "server-level scope mcp_api (overview page and GA blog); no per-tool scopes are documented",
+        "salesforce.server": "platform/sobject-all",
+        "salesforce.servers": [
+          "platform/sobject-all",
+          "platform/sobject-reads"
+        ],
+        "salesforce.descriptionProvenance": "verbatim (sobject-all page)",
+        "salesforce.inputDescriptionProvenance": "verbatim (sobject-all page Inputs table)",
+        "salesforce.outputSchemaProvenance": "documented-prose-only (record shape undocumented)",
+        "salesforce.annotationProvenance": "readOnlyHint implied by the read-operation class statement, not named; the other three are ours"
+      }
+    },
+    {
+      "name": "getRelatedRecords",
+      "description": "Retrieves child records related to a parent record by traversing relationships. Use this instead of a separate SOQL query when you already have a record ID and need its related records — for example, get all Contacts for an Account, or all Opportunity Line Items for an Opportunity. Supports multi-level traversal. More efficient than writing a subquery when navigating a known relationship.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "sobject-name": {
+            "type": "string",
+            "description": "API name of the parent object"
+          },
+          "id": {
+            "type": "string",
+            "description": "Salesforce record ID of the parent record"
+          },
+          "relationship-path": {
+            "type": "string",
+            "description": "Relationship name (e.g., Contacts, OpportunityLineItems)"
+          }
+        },
+        "required": [
+          "sobject-name",
+          "id",
+          "relationship-path"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "array",
+        "description": "Array of related records via the specified relationship.",
+        "$comment": "No field-selection parameter exists, and the returned field set, the ordering, the zero-children behaviour and the relationship-path grammar (separator, multi-level syntax, indexing, parent-direction lookups) are all undocumented.",
+        "items": {
+          "$ref": "#/$defs/SobjectRecord"
+        },
+        "$defs": {
+          "FieldValue": {
+            "$comment": "Any JSON value. The docs type body only as 'object' with the prose 'Field-value pairs'; they never state whether values are JSON-native (number/boolean/null) or strings, nor the accepted date/datetime literal format. Left unconstrained rather than invented."
+          },
+          "SobjectRecord": {
+            "type": "object",
+            "$comment": "A single returned record. The docs name no keys and show no record envelope: 'records with the fields specified in the SELECT clause' is the whole contract. Modelled as an open map of field API name to value; the REST 'attributes' sub-object and the {totalSize, done, records} envelope are NOT asserted here because they are inference from the REST API, not from these pages.",
+            "additionalProperties": {
+              "$ref": "#/$defs/FieldValue"
+            }
+          }
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "salesforce.requestType": "GetRelatedRecordsRequest",
+        "salesforce.responseType": "SobjectRecordArray",
+        "salesforce.typeNamesProvenance": "ours — the docs publish no request/response message names",
+        "salesforce.oauthScopes": [
+          "mcp_api"
+        ],
+        "salesforce.oauthScopesProvenance": "server-level scope mcp_api (overview page and GA blog); no per-tool scopes are documented",
+        "salesforce.server": "platform/sobject-all",
+        "salesforce.servers": [
+          "platform/sobject-all",
+          "platform/sobject-reads"
+        ],
+        "salesforce.descriptionProvenance": "verbatim (sobject-all page)",
+        "salesforce.inputDescriptionProvenance": "verbatim (sobject-all page Inputs table)",
+        "salesforce.outputSchemaProvenance": "documented-prose-only (record shape undocumented)",
+        "salesforce.annotationProvenance": "readOnlyHint implied by the read-operation class statement, not named; the other three are ours"
+      }
+    },
+    {
+      "name": "createSobjectRecord",
+      "description": "Creates a new Salesforce record. Call getObjectSchema first to understand required fields and valid values — the operation fails if required fields are missing or values violate validation rules. Returns the new record’s ID on success. All operations respect the user’s permissions and field-level security; attempts to set fields the user cannot edit are rejected.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "sobject-name": {
+            "type": "string",
+            "description": "API name of the object to create a record for"
+          },
+          "body": {
+            "$ref": "#/$defs/FieldValueMap",
+            "description": "Field-value pairs for the new record"
+          }
+        },
+        "required": [
+          "sobject-name",
+          "body"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "FieldValue": {
+            "$comment": "Any JSON value. The docs type body only as 'object' with the prose 'Field-value pairs'; they never state whether values are JSON-native (number/boolean/null) or strings, nor the accepted date/datetime literal format. Left unconstrained rather than invented."
+          },
+          "FieldValueMap": {
+            "type": "object",
+            "$comment": "Keys are Salesforce field API names, which cannot be enumerated at tool-definition time — the object model is discovered at run time through getObjectSchema. Therefore open: any key is accepted and additionalProperties is an unconstrained value schema. Whether the real server rejects an unknown field name at the tool boundary or only at the REST layer (INVALID_FIELD) is not documented.",
+            "additionalProperties": {
+              "$ref": "#/$defs/FieldValue"
+            }
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$ref": "#/$defs/SaveResult",
+        "$defs": {
+          "SaveResult": {
+            "type": "object",
+            "description": "The new record’s Salesforce ID and success indicator.",
+            "$comment": "Two keys, one per documented component of the Outputs sentence. The key names 'id' and 'success' are taken from the Salesforce REST API SaveResult rather than invented, but the MCP pages do not name them, so this is inferred. REST's third key 'errors' is omitted because the MCP prose does not mention it.",
+            "properties": {
+              "id": {
+                "type": "string",
+                "$comment": "The new record’s Salesforce ID. Key name inferred from REST."
+              },
+              "success": {
+                "type": "boolean",
+                "$comment": "Key name inferred from REST."
+              }
+            },
+            "required": [
+              "id",
+              "success"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "readOnlyHint": false,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "salesforce.requestType": "CreateSobjectRecordRequest",
+        "salesforce.responseType": "SaveResult",
+        "salesforce.typeNamesProvenance": "ours — the docs publish no request/response message names",
+        "salesforce.oauthScopes": [
+          "mcp_api"
+        ],
+        "salesforce.oauthScopesProvenance": "server-level scope mcp_api (overview page and GA blog); no per-tool scopes are documented",
+        "salesforce.server": "platform/sobject-all",
+        "salesforce.servers": [
+          "platform/sobject-all",
+          "platform/sobject-mutations"
+        ],
+        "salesforce.descriptionProvenance": "verbatim (sobject-all page)",
+        "salesforce.inputDescriptionProvenance": "verbatim (sobject-all page Inputs table)",
+        "salesforce.outputSchemaProvenance": "inferred-from-rest (SaveResult key names)",
+        "salesforce.annotationProvenance": "all four ours; destructiveHint: false follows only from the contrast in 'delete operations are marked destructiveHint: true', and idempotentHint: false because no idempotency key or upsert-by-external-id parameter exists"
+      }
+    },
+    {
+      "name": "updateSobjectRecord",
+      "description": "Updates an existing record by ID. Only include fields you want to change — omitted fields keep their current values. Call getObjectSchema to verify field names and valid picklist values if unsure. Fails if the record doesn’t exist, the user lacks edit permission, or field validations fail.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "sobject-name": {
+            "type": "string",
+            "description": "API name of the object"
+          },
+          "id": {
+            "type": "string",
+            "description": "Salesforce record ID of the record to update"
+          },
+          "body": {
+            "$ref": "#/$defs/FieldValueMap",
+            "description": "Field-value pairs to update"
+          }
+        },
+        "required": [
+          "sobject-name",
+          "id",
+          "body"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "FieldValue": {
+            "$comment": "Any JSON value. The docs type body only as 'object' with the prose 'Field-value pairs'; they never state whether values are JSON-native (number/boolean/null) or strings, nor the accepted date/datetime literal format. Left unconstrained rather than invented."
+          },
+          "FieldValueMap": {
+            "type": "object",
+            "$comment": "Keys are Salesforce field API names, which cannot be enumerated at tool-definition time — the object model is discovered at run time through getObjectSchema. Therefore open: any key is accepted and additionalProperties is an unconstrained value schema. Whether the real server rejects an unknown field name at the tool boundary or only at the REST layer (INVALID_FIELD) is not documented.",
+            "additionalProperties": {
+              "$ref": "#/$defs/FieldValue"
+            }
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$ref": "#/$defs/SuccessIndicator",
+        "$defs": {
+          "SuccessIndicator": {
+            "type": "object",
+            "description": "Success or error indicator.",
+            "$comment": "Shape chosen by us. The docs say only 'Success or error indicator.' — no key names, no error object, no status code. Salesforce REST answers a PATCH/DELETE with 204 No Content, so even the REST API does not supply a body to copy. A single boolean 'success' is the minimum faithful rendering of the documented sentence; the error half of 'or error indicator' is left unmodelled because no error shape is documented anywhere on this surface.",
+            "properties": {
+              "success": {
+                "type": "boolean",
+                "$comment": "Key name ours; the docs name no keys."
+              }
+            },
+            "required": [
+              "success"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "salesforce.requestType": "UpdateSobjectRecordRequest",
+        "salesforce.responseType": "SuccessIndicator",
+        "salesforce.typeNamesProvenance": "ours — the docs publish no request/response message names",
+        "salesforce.oauthScopes": [
+          "mcp_api"
+        ],
+        "salesforce.oauthScopesProvenance": "server-level scope mcp_api (overview page and GA blog); no per-tool scopes are documented",
+        "salesforce.server": "platform/sobject-all",
+        "salesforce.servers": [
+          "platform/sobject-all",
+          "platform/sobject-mutations"
+        ],
+        "salesforce.descriptionProvenance": "verbatim (sobject-all page)",
+        "salesforce.inputDescriptionProvenance": "verbatim (sobject-all page Inputs table)",
+        "salesforce.outputSchemaProvenance": "documented-prose-only (shape chosen by us)",
+        "salesforce.annotationProvenance": "all four ours; destructiveHint: false is a CHOICE, not a fact — overwriting a field in Salesforce is irreversible (no field-level undo)"
+      }
+    },
+    {
+      "name": "updateRelatedRecord",
+      "description": "Updates a child record by navigating from a parent record through a relationship. Use this when you have the parent record context and need to modify a related record without knowing the child’s ID directly.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "sobject-name": {
+            "type": "string",
+            "description": "API name of the parent object"
+          },
+          "id": {
+            "type": "string",
+            "description": "Salesforce record ID of the parent record"
+          },
+          "relationship-path": {
+            "type": "string",
+            "description": "Relationship path to the target record"
+          },
+          "body": {
+            "$ref": "#/$defs/FieldValueMap",
+            "description": "Field-value pairs to update on the related record"
+          }
+        },
+        "required": [
+          "sobject-name",
+          "id",
+          "relationship-path",
+          "body"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "FieldValue": {
+            "$comment": "Any JSON value. The docs type body only as 'object' with the prose 'Field-value pairs'; they never state whether values are JSON-native (number/boolean/null) or strings, nor the accepted date/datetime literal format. Left unconstrained rather than invented."
+          },
+          "FieldValueMap": {
+            "type": "object",
+            "$comment": "Keys are Salesforce field API names, which cannot be enumerated at tool-definition time — the object model is discovered at run time through getObjectSchema. Therefore open: any key is accepted and additionalProperties is an unconstrained value schema. Whether the real server rejects an unknown field name at the tool boundary or only at the REST layer (INVALID_FIELD) is not documented.",
+            "additionalProperties": {
+              "$ref": "#/$defs/FieldValue"
+            }
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$ref": "#/$defs/SuccessIndicator",
+        "$defs": {
+          "SuccessIndicator": {
+            "type": "object",
+            "description": "Success or error indicator.",
+            "$comment": "Shape chosen by us. The docs say only 'Success or error indicator.' — no key names, no error object, no status code. Salesforce REST answers a PATCH/DELETE with 204 No Content, so even the REST API does not supply a body to copy. A single boolean 'success' is the minimum faithful rendering of the documented sentence; the error half of 'or error indicator' is left unmodelled because no error shape is documented anywhere on this surface.",
+            "properties": {
+              "success": {
+                "type": "boolean",
+                "$comment": "Key name ours; the docs name no keys."
+              }
+            },
+            "required": [
+              "success"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "salesforce.requestType": "UpdateRelatedRecordRequest",
+        "salesforce.responseType": "SuccessIndicator",
+        "salesforce.typeNamesProvenance": "ours — the docs publish no request/response message names",
+        "salesforce.oauthScopes": [
+          "mcp_api"
+        ],
+        "salesforce.oauthScopesProvenance": "server-level scope mcp_api (overview page and GA blog); no per-tool scopes are documented",
+        "salesforce.server": "platform/sobject-all",
+        "salesforce.servers": [
+          "platform/sobject-all",
+          "platform/sobject-mutations"
+        ],
+        "salesforce.descriptionProvenance": "verbatim (sobject-all page)",
+        "salesforce.inputDescriptionProvenance": "verbatim (sobject-all page Inputs table)",
+        "salesforce.outputSchemaProvenance": "documented-prose-only (shape chosen by us)",
+        "salesforce.annotationProvenance": "all four ours; destructiveHint: false is a CHOICE and a weaker one than for updateSobjectRecord, because this tool's arity is undocumented and a fan-out across a child collection would be destructive"
+      }
+    },
+    {
+      "name": "deleteSobjectRecord",
+      "description": "Permanently deletes a record by ID. Confirm with the user before deleting. Deleted records go to the Recycle Bin and can be recovered in the Salesforce UI for up to 15 days (no undelete tool is available through MCP). Fails if the user lacks delete permission or deletion would violate relationship rules.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "sobject-name": {
+            "type": "string",
+            "description": "API name of the object"
+          },
+          "id": {
+            "type": "string",
+            "description": "Salesforce record ID of the record to delete"
+          }
+        },
+        "required": [
+          "sobject-name",
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$ref": "#/$defs/SuccessIndicator",
+        "$defs": {
+          "SuccessIndicator": {
+            "type": "object",
+            "description": "Success or error indicator.",
+            "$comment": "Shape chosen by us. The docs say only 'Success or error indicator.' — no key names, no error object, no status code. Salesforce REST answers a PATCH/DELETE with 204 No Content, so even the REST API does not supply a body to copy. A single boolean 'success' is the minimum faithful rendering of the documented sentence; the error half of 'or error indicator' is left unmodelled because no error shape is documented anywhere on this surface.",
+            "properties": {
+              "success": {
+                "type": "boolean",
+                "$comment": "Key name ours; the docs name no keys."
+              }
+            },
+            "required": [
+              "success"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "salesforce.requestType": "DeleteSobjectRecordRequest",
+        "salesforce.responseType": "SuccessIndicator",
+        "salesforce.typeNamesProvenance": "ours — the docs publish no request/response message names",
+        "salesforce.oauthScopes": [
+          "mcp_api"
+        ],
+        "salesforce.oauthScopesProvenance": "server-level scope mcp_api (overview page and GA blog); no per-tool scopes are documented",
+        "salesforce.server": "platform/sobject-all",
+        "salesforce.servers": [
+          "platform/sobject-all",
+          "platform/sobject-deletes"
+        ],
+        "salesforce.descriptionProvenance": "verbatim (sobject-all page)",
+        "salesforce.inputDescriptionProvenance": "verbatim (sobject-all page Inputs table)",
+        "salesforce.outputSchemaProvenance": "documented-prose-only (shape chosen by us)",
+        "salesforce.annotationProvenance": "destructiveHint documented ('delete operations are marked destructiveHint: true'); idempotentHint and openWorldHint are ours, and readOnlyHint: false follows from the same sentence"
+      }
+    },
+    {
+      "name": "deleteRelatedRecord",
+      "description": "Deletes a child record by navigating from a parent record through a relationship. Same cautions as deleteSobjectRecord — confirm with the user before deleting.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "sobject-name": {
+            "type": "string",
+            "description": "API name of the parent object"
+          },
+          "id": {
+            "type": "string",
+            "description": "Salesforce record ID of the parent record"
+          },
+          "relationship-path": {
+            "type": "string",
+            "description": "Relationship path to the record to delete"
+          }
+        },
+        "required": [
+          "sobject-name",
+          "id",
+          "relationship-path"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$ref": "#/$defs/SuccessIndicator",
+        "$defs": {
+          "SuccessIndicator": {
+            "type": "object",
+            "description": "Success or error indicator.",
+            "$comment": "Shape chosen by us. The docs say only 'Success or error indicator.' — no key names, no error object, no status code. Salesforce REST answers a PATCH/DELETE with 204 No Content, so even the REST API does not supply a body to copy. A single boolean 'success' is the minimum faithful rendering of the documented sentence; the error half of 'or error indicator' is left unmodelled because no error shape is documented anywhere on this surface.",
+            "properties": {
+              "success": {
+                "type": "boolean",
+                "$comment": "Key name ours; the docs name no keys."
+              }
+            },
+            "required": [
+              "success"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "salesforce.requestType": "DeleteRelatedRecordRequest",
+        "salesforce.responseType": "SuccessIndicator",
+        "salesforce.typeNamesProvenance": "ours — the docs publish no request/response message names",
+        "salesforce.oauthScopes": [
+          "mcp_api"
+        ],
+        "salesforce.oauthScopesProvenance": "server-level scope mcp_api (overview page and GA blog); no per-tool scopes are documented",
+        "salesforce.server": "platform/sobject-all",
+        "salesforce.servers": [
+          "platform/sobject-all",
+          "platform/sobject-deletes"
+        ],
+        "salesforce.descriptionProvenance": "verbatim (sobject-all page)",
+        "salesforce.inputDescriptionProvenance": "verbatim (sobject-all page Inputs table)",
+        "salesforce.outputSchemaProvenance": "documented-prose-only (shape chosen by us)",
+        "salesforce.annotationProvenance": "destructiveHint documented ('delete operations are marked destructiveHint: true'); idempotentHint and openWorldHint are ours, and readOnlyHint: false follows from the same sentence"
+      }
+    }
+  ]
+}

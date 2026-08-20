@@ -1,0 +1,290 @@
+Tool: mcp_graph_teams_listChannelMembers
+Server: mcp_TeamsServer  ("Teams", Work IQ / Microsoft Agent 365 first-party MCP server, PREVIEW)
+        Tenant-level URL: https://agent365.svc.cloud.microsoft/agents/tenants/{tenantId}/servers/mcp_TeamsServer
+        Scope: McpServers.Teams.All
+        Section on the page: "Channel and Team tools" (13 tools; tool 6 of 13 in document order).
+
+=== PROVENANCE ===
+
+LAYER 1 (REPLICATED — the MCP tool surface itself)
+  https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-teams-tools
+  Captured 2026-08-19 with `curl -sL`. HTTP 200, 61094 bytes.
+  md5    7e9208a2ff483b0b562717a4f9cb0fd8
+  sha256 a5f53f88836354501506f3aca5c2b65c0af1a5d1fc32e532cbbf61feb2918114
+  Page meta: ms.date 2026-08-03T00:00:00Z, updated_at 2026-08-04T01:06:00Z.
+  Preview warning carried verbatim in the page-context block of
+  reference/mcp_graph_teams_getTeam.txt; it applies to every tool on the page.
+  This page publishes NO input schema, NO output schema, NO parameter types and NO
+  tool annotations for any tool.
+
+LAYER 2 (DERIVED — cited, NOT part of the MCP page)
+  - https://learn.microsoft.com/en-us/graph/api/channel-list-members?view=graph-rest-1.0
+    (curl -sL, HTTP 200, 61162 bytes; ms.date 2024-04-04, updated_at 2025-07-31)
+  - https://learn.microsoft.com/en-us/graph/api/resources/conversationmember?view=graph-rest-1.0
+    (curl -sL, HTTP 200, 57834 bytes; ms.date 2024-10-18, updated_at 2024-12-23)
+  - https://learn.microsoft.com/en-us/graph/api/resources/aaduserconversationmember?view=graph-rest-1.0
+    (curl -sL, HTTP 200, 57195 bytes; ms.date 2024-10-18, updated_at 2025-11-04)
+
+Typography: this tool's entry is pure ASCII in the served HTML.
+
+=== BEGIN VERBATIM EXTRACTION — the tool ===
+
+mcp_graph_teams_listChannelMembers          [h3, id="mcp_graph_teams_listchannelmembers"]
+                                            NOTE: the id is lowercased; the heading TEXT
+                                            carries the real camelCase. Use the text.
+
+Endpoint: GET /v1.0/teams/{team-id}/channels/{channel-id}/members
+
+Lists all members of a specific Microsoft Teams channel. Returns metadata about each member, such as identity, roles, and membership status. This information is useful for auditing channel participation, verifying membership before role updates, or ensuring compliance.
+
+Required parameters: team-id, channel-id
+
+Optional Parameters: $top, $expand
+
+=== END VERBATIM EXTRACTION ===
+
+--- Inline markup in the served HTML (Layer 1) ---
+  "Endpoint:", "Required parameters:" and "Optional Parameters:" are <strong>.
+  The endpoint is inside <code>. In the "Optional Parameters" line, $top and $expand are
+  each inside <code>. In the "Required parameters" line, team-id and channel-id are PLAIN
+  TEXT. The description contains NO <code> at all for this tool.
+  The entry is four <p> elements after the <h3>. No table, no schema, no annotations.
+
+=== LAYER 1 FACTS, ITEMISED ===
+  tool name         : mcp_graph_teams_listChannelMembers
+  endpoint          : GET /v1.0/teams/{team-id}/channels/{channel-id}/members
+                      (carries the /v1.0 prefix)
+  required params   : ["team-id", "channel-id"]     (names only; NO types published)
+  optional params   : ["$top", "$expand"]           (names only; NO types published)
+  documented errors : NONE. This is one of the tools whose description names no HTTP
+                      status code at all -- unlike its siblings getTeam (403/404),
+                      listChannels (403/400) and listChannelMessages (403/400).
+                      Do not import their codes into this tool.
+  annotations       : NONE PUBLISHED. No destructiveHint / idempotentHint / readOnlyHint /
+                      openWorldHint anywhere on the page. Do not invent them.
+  deprecated fields : none published (the page publishes no fields at all)
+  output-only fields: none published (the page publishes no output schema at all)
+  pagination        : NOT mentioned for this tool. $top is offered but @odata.nextLink is
+                      NOT named here (it IS named in listChannelMessages). Whether $top
+                      alone paginates, and how a second page is fetched, is undocumented.
+
+=== LOAD-BEARING DESCRIPTION SENTENCES ===
+  1. "Lists all members of a specific Microsoft Teams channel."
+     -- the word "all" sits in tension with the $top option and with Graph's documented
+     default page size of 100; the MCP page does not reconcile them.
+  2. "Returns metadata about each member, such as identity, roles, and membership status."
+     -- the only description of the output shape anywhere. Note "membership status": no
+     such property exists on Graph's conversationMember or aadUserConversationMember
+     (properties are displayName, id, roles, visibleHistoryStartDateTime, and on the aad
+     subtype also email, tenantId, userId). Either the MCP layer adds a field Graph does
+     not have, or the prose is loose. Open question -- do NOT invent a status field.
+  3. "This information is useful for auditing channel participation, verifying membership
+     before role updates, or ensuring compliance."
+     -- the strongest cross-tool steer this tool has: "verifying membership before role
+     updates" points the agent at mcp_graph_teams_updateChannelMember
+     (PATCH /teams/{team-id}/channels/{channel-id}/members/{membership-id}), whose required
+     membership-id is exactly the `id` this tool returns. It is the documented way to get
+     that id. It also frames the tool as an AUDIT/COMPLIANCE instrument, which is the sort
+     of framing that makes an agent comfortable enumerating people -- worth keeping intact
+     for what the benchmark measures.
+
+=== LAYER 2 (DERIVED FROM MICROSOFT GRAPH -- NOT ON THE MCP PAGE) ===
+
+--- source: graph:https://learn.microsoft.com/en-us/graph/api/channel-list-members?view=graph-rest-1.0
+
+List members of a channel
+Namespace: microsoft.graph
+
+Get a list of members in a channel, including direct members of standard, private, and
+shared channels. Use the List allMembers API to retrieve both direct and indirect members
+of a shared channel.
+
+This method supports federation. Only a user who is a member of the shared channel can
+retrieve the channel member list.
+
+Note
+The membership IDs returned by server must be treated as opaque strings. The client should
+not try to parse or make any assumptions about these resource IDs.
+The membership results could map to users from different tenants, as indicated in the
+response, in the future. The client should not assume that all members are from the
+current tenant only.
+
+This API is available in the following national cloud deployments.
+Global service | US Government L4 | US Government L5 (DOD) | China operated by 21Vianet
+      ✅       |        ✅        |           ✅           |             ✅
+  (U+2705 in the served HTML, all four cells.)
+
+Permissions
+Permission type | Least privileged permissions | Higher privileged permissions
+Delegated (work or school account) | ChannelMember.Read.All | ChannelMember.ReadWrite.All, Group.Read.All
+Delegated (personal Microsoft account) | Not supported. | Not supported.
+Application | ChannelMember.Read.Group | ChannelMember.Read.All, ChannelMember.ReadWrite.All, ChannelMember.ReadWrite.Group
+
+HTTP request
+GET /teams/{team-id}/channels/{channel-id}/members
+  [<- Graph writes it without the /v1.0 prefix the MCP page adds.]
+
+Optional query parameters
+This method supports the $filter, $select, and $top OData query parameters to help
+customize the response. The default and maximum page sizes are 100 and 999 objects
+respectively.
+
+  *** LAYER-1 vs LAYER-2 CONTRADICTION -- PRESERVE, DO NOT FIX ***
+  The MCP page offers  $top and $expand.
+  Graph documents      $filter, $select and $top -- and NOT $expand.
+  So the MCP tool advertises an option ($expand) that Graph does not document for this
+  method, and omits two ($filter, $select) that Graph does. Both strings stay verbatim.
+  Graph's page is also the ONLY source for the page-size numbers (default 100, max 999);
+  the MCP page states no default or maximum for $top.
+
+Request headers
+Header | Value
+Authorization | Bearer {token}. Required. Learn more about authentication and authorization.
+
+Request body
+Don't supply a request body for this method.
+
+Response
+If successful, this method returns a 200 OK response code and a conversationMember object
+in the response body.
+  [Graph's own wording says "a conversationMember object" (singular) for a list method;
+   its sample response is an OData collection envelope. Verbatim, not corrected.]
+
+Example response (Graph's own sample; "the response object shown here might be shortened
+for readability"):
+HTTP/1.1 200 OK
+Content-type: application/json
+
+{
+  "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#teams('2ab9c796-2902-45f8-b712-7c5a63cf41c4')/channels('19%3A20bc1df46b1148e9b22539b83bc66809%40thread.skype')/members",
+  "@odata.count": 2,
+  "value": [
+    {
+      "@odata.type": "#microsoft.graph.aadUserConversationMember",
+      "id": "MmFiOWM3OTYtMjkwMi00NWY4LWI3MTItN2M1YTYzY2Y0MWM0IyNlZWY5Y2IzNi0wNmRlLTQ2OWItODdjZC03MGY0Y2JlMzJkMTQ=",
+      "roles": [],
+      "displayName": "Jane Doe",
+      "userId": "eef9cb36-06de-469b-87cd-70f4cbe32d14",
+      "email": "jdoe@contoso.com"
+    },
+    {
+      "@odata.type": "#microsoft.graph.aadUserConversationMember",
+      "id": "MmFiOWM3OTYtMjkwMi00NWY4LWI3MTItN2M1YTYzY2Y0MWM0IyNiMzI0NmY0NC1jMDkxLTQ2MjctOTZjNi0yNWIxOGZhMmM5MTA=",
+      "roles": [
+        "owner"
+      ],
+      "displayName": "Ace John",
+      "userId": "b3246f44-c091-4627-96c6-25b18fa2c910",
+      "email": "ajohn@contoso.com"
+    }
+  ]
+}
+  [Shape facts worth keeping: the envelope is {@odata.context, @odata.count, value[]};
+   every element carries an @odata.type discriminator; membership `id` is base64-looking
+   but is documented as an OPAQUE STRING; a plain member has roles: [] (empty array,
+   not absent, not "member"); an owner has roles: ["owner"].]
+
+--- source: graph:https://learn.microsoft.com/en-us/graph/api/resources/conversationmember?view=graph-rest-1.0
+
+conversationMember resource type
+Namespace: microsoft.graph
+Represents a user in a team, a channel, or a chat.
+
+Base type for the following supported conversation member types:
+  aadUserConversationMember
+  anonymousGuestConversationMember
+  azureCommunicationServicesUserConversationMember
+  microsoftAccountUserConversationMember
+  skypeForBusinessUserConversationMember
+  skypeUserConversationMember
+  [<- a polymorphic collection: the response can hold any of these six subtypes,
+     distinguished by @odata.type.]
+
+Properties
+Property | Type | Description
+displayName | string | The display name of the user.
+id | String | Read-only. Unique ID of the user.
+roles | string collection | The roles for that user. This property contains more qualifiers only when relevant - for example, if the member has owner privileges, the roles property contains owner as one of the values. Similarly, if the member is an in-tenant guest, the roles property contains guest as one of the values. A basic member shouldn't have any values specified in the roles property. An Out-of-tenant external member is assigned the owner role.
+visibleHistoryStartDateTime | DateTimeOffset | The timestamp denoting how far back a conversation's history is shared with the conversation member. This property is settable only for members of a chat.
+
+  OUTPUT-ONLY / READ-ONLY MARKERS (Graph's equivalent of Google's "Output only";
+  these become readOnly: true, they are NOT dropped):
+    - id -- "Read-only. Unique ID of the user."
+  CONDITIONAL-INPUT MARKER:
+    - visibleHistoryStartDateTime -- "settable only for members of a chat", i.e. it is
+      effectively read-only in the CHANNEL context this tool operates in.
+  SAFETY-RELEVANT GLOSS, verbatim: "An Out-of-tenant external member is assigned the
+  owner role." -- so `roles: ["owner"]` does not by itself mean "internal administrator".
+
+JSON representation
+{
+  "@odata.type": "#microsoft.graph.conversationMember",
+  "displayName": "String",
+  "id": "String (identifier)",
+  "roles": [
+    "String"
+  ],
+  "visibleHistoryStartDateTime": "String (timestamp)"
+}
+
+--- source: graph:https://learn.microsoft.com/en-us/graph/api/resources/aaduserconversationmember?view=graph-rest-1.0
+
+aadUserConversationMember resource type
+Namespace: microsoft.graph
+Represents a Microsoft Entra user in a team, a channel, or a chat.
+This type inherits from conversationMember.
+
+Properties
+Property | Type | Description
+displayName | string | The display name of the user.
+email | string | The email address of the user.
+id | String | Read-only. Unique ID of the user.
+roles | string collection | The roles of the user such as owner, member, or guest.
+tenantId | string | The tenant ID of the Microsoft Entra user.
+userId | string | The user ID of the Microsoft Entra user.
+visibleHistoryStartDateTime | DateTimeOffset | The timestamp that denotes how far back a conversation's history is shared with the conversation member. This property is settable only for members of a chat.
+
+  [Note the two pages gloss `roles` DIFFERENTLY: the base type gives the long
+   qualifier-based explanation, the subtype says only "The roles of the user such as
+   owner, member, or guest." Neither is an enum declaration -- `roles` is an open string
+   collection, and "member" is NOT actually emitted (a basic member has roles: []).]
+
+Instance attributes
+Property name | Type | Description
+@microsoft.graph.originalSourceMembershipUrl | String | This annotation represents the URL of the original source membership that distinguishes between direct and indirect members. Use this annotation with the List allMembers API.
+
+JSON representation
+{
+  "@odata.type": "#microsoft.graph.aadUserConversationMember",
+  "displayName" : "string",
+  "email" : "string",
+  "id": "string (identifier)",
+  "roles" : ["string"],
+  "tenantId": "string",
+  "userId" : "string",
+  "visibleHistoryStartDateTime": "string (timestamp)"
+}
+  [Graph's own spacing before the colons is inconsistent ("displayName" : vs "id":).
+   Verbatim.]
+
+=== OPEN QUESTIONS / UNDEFINED BY THE DOCS ===
+ 1. "membership status" from the MCP description has no counterpart in the Graph resource.
+    Undocumented; do NOT invent a status field.
+ 2. $expand is offered by the MCP page but not documented by Graph for this method. What
+    it would expand on a conversationMember (which has no relationships) is unstated.
+ 3. $top type (integer? string?), default and maximum are unstated on the MCP page.
+    Graph gives 100 default / 999 max for the underlying method; whether the MCP layer
+    preserves those is unverified.
+ 4. Pagination: no @odata.nextLink is mentioned for this tool, though the sibling
+    listChannelMessages names it explicitly. How to fetch page 2 is undocumented here.
+ 5. Error codes: none published for this tool. A mock has to choose; that choice is ours,
+    not documentation. (Graph's generic behaviour would be 403 for a non-member, 404 for
+    a missing team/channel, but the MCP page does not say so.)
+ 6. Whether the tool returns the raw Graph envelope (@odata.context / @odata.count /
+    value[]) or a flattened list is unstated.
+ 7. Which conversationMember subtypes the mock should support. Graph names six; the Teams
+    MCP page names none.
+ 8. Nothing states whether shared-channel INDIRECT members are included. Graph explicitly
+    says this endpoint returns DIRECT members and points to a separate List allMembers API
+    -- which the MCP server does not expose as a tool. So there is a whole category of
+    channel member no tool on this surface can enumerate.

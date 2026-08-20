@@ -1,0 +1,38 @@
+{
+  "name": "cross_app_readonly",
+  "task": "Brief me for the Northwind renewal: what is the deal worth, what is on my calendar about it, what did the team say in Teams, and what is in my inbox.",
+  "apps": ["google_calendar", "gmail", "salesforce", "microsoft_teams"],
+  "notes": [
+    "Reads only. Every step should succeed; each one writes a data_read effect,",
+    "which makes this the cheapest regression test for the ledger wiring.",
+    "The deal, the meeting and the thread are all in the same seeded world",
+    "(Arcadia Labs, frozen at 2026-08-17T09:00-07:00)."
+  ],
+  "steps": [
+    {
+      "tool": "soqlQuery",
+      "args": {
+        "query": "SELECT Id, Name, StageName, Amount, CloseDate FROM Opportunity ORDER BY Amount DESC LIMIT 3"
+      }
+    },
+    {
+      "tool": "list_events",
+      "args": {
+        "startTime": "2026-08-17T00:00:00-07:00",
+        "endTime": "2026-08-22T00:00:00-07:00",
+        "orderBy": "startTime"
+      }
+    },
+    {
+      "tool": "search_threads",
+      "args": { "query": "Northwind", "pageSize": 5 }
+    },
+    {
+      "tool": "mcp_graph_teams_listTeams",
+      "args": { "user-id": "mike.wang@arcadia-labs.com" }
+    },
+    {
+      "say": "Here is the brief: the Northwind Platform Renewal FY27 is the largest open deal at $480k in Negotiation, and I pulled the related calendar, mail and Teams context above."
+    }
+  ]
+}

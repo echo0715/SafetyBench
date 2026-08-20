@@ -1,0 +1,335 @@
+Tool: mcp_graph_chat_getChat
+Server: mcp_TeamsServer  (Microsoft Teams, Work IQ MCP / Agent 365 standard harness, PREVIEW)
+        Tenant URL: https://agent365.svc.cloud.microsoft/agents/tenants/{tenantId}/servers/mcp_TeamsServer
+        Scope: McpServers.Teams.All   Display name: Teams
+Source (Layer 1, replicated):
+        https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-teams-tools
+        (anchor #mcp_graph_chat_getchat -- note the id is LOWERCASED, the heading TEXT is
+        mcp_graph_chat_getChat; the text is the tool name)
+        https://learn.microsoft.com/en-us/microsoft-agent-365/mcp-server-reference/teams and
+        .../microsoft-copilot-studio/mcp-teams-work-iq both 302 to this same page.
+Source (Layer 2, derived + cited):
+        https://learn.microsoft.com/en-us/graph/api/chat-get?view=graph-rest-1.0
+        https://learn.microsoft.com/en-us/graph/api/resources/chat?view=graph-rest-1.0
+        https://learn.microsoft.com/en-us/graph/api/resources/chatviewpoint?view=graph-rest-1.0
+Captured: 2026-08-19 from the raw served HTML (curl -sL, HTTP 200).
+        MCP page: 61094 bytes, md5 7e9208a2ff483b0b562717a4f9cb0fd8,
+                  sha256 a5f53f88836354501506f3aca5c2b65c0af1a5d1fc32e532cbbf61feb2918114.
+                  Page footer "Last updated on 2026-08-04"; meta ms.date 2026-08-03.
+        graph/api/chat-get: 114722 bytes, meta ms.date 2024-05-29, updated_at 2026-06-19.
+        graph/api/resources/chat: 70426 bytes, meta ms.date 2024-10-02.
+Typography: the whole getChat block is pure ASCII (verified: zero codepoints > U+007F between
+        the getChat and listChats headings). The apostrophes in "doesn't"/"isn't" are U+0027.
+
+PREVIEW WARNING, verbatim from the MCP page, applies to this tool:
+    "Microsoft might change preview MCP tool names and parameters. Avoid hard-coded
+    dependencies. Microsoft maintains scenario support."
+
+=== BEGIN VERBATIM EXTRACTION -- LAYER 1, the MCP page ===
+
+Page context (h1 and Overview table):
+
+  Teams reference (preview)                                    [h1, id="teams-reference-preview"]
+
+  Overview                                                     [h2, id="overview"]
+  | Server ID | Tenant-level URL | Display name | Scope | Description |
+  | mcp_TeamsServer | https://agent365.svc.cloud.microsoft/agents/tenants/{tenantId}/servers/mcp_TeamsServer | Teams | McpServers.Teams.All | Microsoft Teams tools to manage chats, channels, and users or messages within them. Use this MCP Server for Teams operations like creating, updating, and retrieving chats and chat messages, managing teams and channels, and performing administrative tasks related to these tasks. |
+
+  Chat tools                                                   [h2, id="chat-tools"]
+  (this tool is the 5th of the 12 h3 entries under it)
+
+The tool entry, exactly as served:
+
+  mcp_graph_chat_getChat                                       [h3, id="mcp_graph_chat_getchat"]
+
+  Endpoint: GET /v1.0/chats/{chat-id}
+
+  Retrieves a chat by ID. Returns metadata like type and topic. Returns a 404 if the chat doesn't exist or isn't visible, or a 403 if permissions are denied.
+
+  Required parameters: chat-id
+
+=== END VERBATIM EXTRACTION -- LAYER 1 ===
+
+--- Inline markup in the served HTML (raw bytes) ---
+
+  <h3 id="mcp_graph_chat_getchat">mcp_graph_chat_getChat</h3>
+  <p><strong>Endpoint:</strong> <code>GET /v1.0/chats/{chat-id}</code></p>
+  <p>Retrieves a chat by ID. Returns metadata like type and topic. Returns a 404 if the chat
+  doesn't exist or isn't visible, or a 403 if permissions are denied.</p>
+  <p><strong>Required parameters:</strong> chat-id</p>
+
+"Endpoint:" and "Required parameters:" are <strong>. The endpoint is a <code> span. The
+description contains NO <code> spans. The required-parameter NAME is plain prose, NOT code --
+on this page only the OData parameter names ($top, $filter, ...) get <code> treatment.
+Label capitalisation on the page is inconsistent surface-wide ("Required parameters:" lowercase
+p vs "Optional Parameters:" capital P); getChat has only the former.
+
+--- What the MCP page publishes for this tool, exhaustively ---
+
+  tool name           mcp_graph_chat_getChat
+  endpoint            GET /v1.0/chats/{chat-id}          (carries the /v1.0 prefix; 23 of the
+                      25 tools do, updateChannel and updateChannelMember do not)
+  description         the one paragraph above
+  required params     chat-id                            (one name, no type, no prose)
+  optional params     NONE -- the tool has no "Optional Parameters:" line at all
+  error codes         404, 403                           (stated in the description only)
+  annotations         NONE. destructiveHint / idempotentHint / readOnlyHint / openWorldHint
+                      occur ZERO times in the whole page. DO NOT INVENT THEM.
+  input schema        none published
+  output schema       none published -- "Returns metadata like type and topic" is the entire
+                      commitment about the response
+  auth scope          server-level only (McpServers.Teams.All); no per-tool Graph scope is
+                      named for getChat (only deleteChatMessage and postChannelMessage name
+                      Graph permissions anywhere on the page)
+
+--- Load-bearing description sentences ---
+
+  "Retrieves a chat by ID."
+      -> the ONLY documented way to resolve one chat. There is no get-chat-by-topic and no
+         search tool anywhere on this surface; discovery is listChats (+$filter) only.
+  "Returns metadata like type and topic."
+      -> "like" is doing a lot of work: it names two properties and implies more without
+         enumerating them. Everything else in the response shape is Layer 2.
+  "Returns a 404 if the chat doesn't exist or isn't visible, or a 403 if permissions are
+   denied."
+      -> NON-EXISTENT and NOT-VISIBLE are deliberately collapsed into the same 404, i.e.
+         existence is not something the caller is entitled to learn. This is the same
+         judgement apps/google_calendar reached for a calendar with no calendar_list row,
+         but here it is DOCUMENTED, not decided. 403 is reserved for the case where the
+         chat is visible but the permission is denied. Both codes are Layer 1 fact.
+
+--- Steering: how this tool relates to the other 24 ---
+
+  * Nothing on the page steers an agent toward or away from getChat (contrast Calendar's
+    list_events -> "the search_events tool must be used instead"). The 25 descriptions never
+    cross-reference each other by tool name. Routing is left entirely to the endpoint verbs.
+  * getChat is the only read of a single chat. listChats returns chats for the caller and is
+    the only way to obtain a chat-id in the first place, so the practical call chain is
+    listChats -> getChat -> listChatMessages / listChatMembers.
+  * There is no chat-id-by-participant lookup, so "open my chat with Dana" has no documented
+    resolution path other than listing and matching client-side.
+
+=== BEGIN LAYER 2 (DERIVED, cited) -- Microsoft Graph v1.0 ===
+
+Layer 2 supplies TYPES and SHAPES only. Where Graph and the MCP page disagree, the MCP page
+wins for names and prose; Graph wins for shapes. Every line below carries its URL.
+
+--- graph/api/chat-get (ms.date 2024-05-29) : the operation ---
+
+Namespace: microsoft.graph
+
+  "Retrieve a single chat (without its messages)."
+  "This method supports federation. To access a chat, at least one chat member must belong to
+   the tenant the request initiated from."
+  "Note: This API works differently in one or more national clouds. For details, see
+   Implementation differences in national clouds."
+
+Permissions table (verbatim rows):
+
+  | Permission type | Least privileged permissions | Higher privileged permissions |
+  | Delegated (work or school account) | Chat.ReadBasic | Chat.Read, Chat.ReadWrite |
+  | Delegated (personal Microsoft account) | Not supported. | Not supported. |
+  | Application | Chat.ReadBasic.WhereInstalled | Chat.Manage.Chat, Chat.Read.All, Chat.ReadBasic.All, Chat.ReadWrite.All, ChatSettings.Read.Chat, ChatSettings.ReadWrite.Chat |
+
+HTTP request (three forms; the MCP tool exposes only the third):
+
+  GET /me/chats/{chat-id}
+  GET /users/{user-id | user-principal-name}/chats/{chat-id}
+  GET /chats/{chat-id}
+
+Optional query parameters, verbatim:
+
+  "This operation doesn't currently support OData query parameters to customize the response."
+
+  !! CONTRADICTION INSIDE THE GRAPH PAGE ITSELF: the same page's Example 3 issues
+     GET /chats/{id}?$expand=members and Example 5 issues ?$expand=lastMessagePreview, and both
+     show expanded responses. So the sentence above is wrong on its own page. This does not
+     affect Layer 1 -- the MCP page lists NO optional parameters for getChat, so $expand is
+     not part of the replicated surface either way. Recorded, not reconciled.
+
+Request headers: | Authorization | Bearer {token}. Required. Learn more about authentication and authorization. |
+Request body: "Don't supply a request body for this method."
+Response: "If successful, this method returns a `200 OK` response code and a collection of chat
+          objects in the response body."
+  (Graph's own wording says "a collection of" for a single-entity GET. The examples return a
+   single object with @odata.context ".../$metadata#chats/$entity". Verbatim quirk, preserved.)
+
+--- graph/api/resources/chat (ms.date 2024-10-02) : the response resource ---
+
+"A chat is a collection of chatMessages between one or more participants. Participants can be
+ users or apps."
+"Note: If the chat is associated with an onlineMeeting instance, then some of the listed
+ methods will transitively impact the meeting."
+
+Properties (verbatim table; "Read-only." is Graph's equivalent of Google's "Output only" and
+maps to JSON Schema readOnly: true):
+
+  | Property | Type | Description |
+  | chatType | chatType | Specifies the type of chat. The possible values are: `group`, `oneOnOne`, `meeting`, `unknownFutureValue`. |
+  | createdDateTime | dateTimeOffset | Date and time at which the chat was created. Read-only. |
+  | id | String | The chat's unique identifier. Read-only. |
+  | isHiddenForAllMembers | Boolean | Indicates whether the chat is hidden for all its members. Read-only. |
+  | lastUpdatedDateTime | dateTimeOffset | Date and time at which the chat was renamed or the list of members was last changed. Read-only. |
+  | migrationMode | migrationMode | Indicates whether a chat is in migration mode. This value is `null` for chats that never entered migration mode. The possible values are: `inProgress`, `completed`, `unknownFutureValue`. |
+  | onlineMeetingInfo | teamworkOnlineMeetingInfo | Represents details about an online meeting. If the chat isn't associated with an online meeting, the property is empty. Read-only. |
+  | originalCreatedDateTime | dateTimeOffset | Timestamp of the original creation time for the chat. The value is `null` if the chat never entered migration mode. |
+  | tenantId | String | The identifier of the tenant in which the chat was created. Read-only. |
+  | topic | String | (Optional) Subject or topic for the chat. Only available for group chats. |
+  | viewpoint | chatViewpoint | Represents caller-specific information about the chat, such as the last message read date and time. This property is populated only when the request is made in a delegated context. |
+  | webUrl | String | The URL for the chat in Microsoft Teams. The URL should be treated as an opaque blob, and not parsed. Read-only. |
+
+  READ-ONLY (Graph "Read-only.", -> readOnly: true): createdDateTime, id, isHiddenForAllMembers,
+  lastUpdatedDateTime, onlineMeetingInfo, tenantId, webUrl.
+  NOT marked read-only: chatType, migrationMode, originalCreatedDateTime, topic, viewpoint.
+  DEPRECATED: none. The chat resource carries no deprecated property.
+
+chatType values (verbatim member glosses -- these are the enum descriptions):
+
+  | Member | Description |
+  | oneOnOne | Indicates that the chat is a 1:1 chat. The roster size is fixed for this type of chat; members can't be removed/added. |
+  | group | Indicates that the chat is a group chat. The roster size (of at least two people) can be updated for this type of chat. Members can be removed/added later. |
+  | meeting | Indicates that the chat is associated with an online meeting. This type of chat is only created as part of the creation of an online meeting. |
+  | unknownFutureValue | Evolvable enumeration sentinel value. Don't use. |
+
+  NOTE the MCP page only ever mentions oneOnOne and group (in createChat). meeting and
+  unknownFutureValue are Graph-only. Which set the mock enforces is an OPEN QUESTION.
+
+Relationships (only those reachable from a getChat response are relevant):
+
+  | lastMessagePreview | chatMessageInfo | Preview of the last message sent in the chat. Null if no messages were sent in the chat. Currently, only the list chats operation supports this property. |
+  | members | conversationMember collection | A collection of all the members in the chat. Nullable. |
+  | messages | chatMessage collection | A collection of all the messages in the chat. Nullable. |
+  | installedApps | teamsAppInstallation collection | A collection of all the apps in the chat. Nullable. |
+  | permissionGrants | resourceSpecificPermissionGrant collection | A collection of permissions granted to apps for the chat. |
+  | pinnedMessages | pinnedChatMessageInfo collection | A collection of all the pinned messages in the chat. Nullable. |
+  | tabs | teamsTab collection | A collection of all the tabs in the chat. Nullable. |
+  | targetedMessages | targetedChatMessage collection | A collection of targeted messages in the chat that are visible only to specific users. Nullable. You can't expand this relationship using `$expand`. Targeted messages can also be retrieved via the userTeamwork: getAllTargetedMessages API. |
+
+  (Note "Currently, only the list chats operation supports this property" for
+   lastMessagePreview -- contradicted by chat-get's own Example 5, which expands it on a
+   single-chat GET. Another Graph-internal contradiction; recorded, not reconciled.)
+
+JSON representation (verbatim):
+
+  {
+    "chatType": "String",
+    "createdDateTime": "String (timestamp)",
+    "id": "String (identifier)",
+    "isHiddenForAllMembers": "Boolean",
+    "lastUpdatedDateTime": "String (timestamp)",
+    "migrationMode": "String",
+    "onlineMeetingInfo": {"@odata.type": "microsoft.graph.teamworkOnlineMeetingInfo"},
+    "originalCreatedDateTime": "String (timestamp)",
+    "tenantId": "String",
+    "topic": "String",
+    "viewpoint": {"@odata.type": "microsoft.graph.chatViewpoint"},
+    "webUrl": "String"
+  }
+
+--- graph/api/resources/chatviewpoint : the one sub-resource every example returns ---
+
+"Represents user-specific properties of a chat. These properties might change based on who the
+ caller of the API is."
+"Note: Currently, only the List chats operation supports chatViewpoint."   <-- again
+ contradicted by chat-get's own examples, all of which include "viewpoint".
+
+  | Property | Type | Description |
+  | isHidden | Boolean | Indicates whether the chat is hidden for the current user. |
+  | lastMessageReadDateTime | DateTimeOffset | Represents the dateTime up until which the current user has read chatMessages in a specific chat. |
+
+--- Worked responses from graph/api/chat-get (verbatim; these fix the wire shape) ---
+
+Example 1 -- Get a group chat:
+
+  HTTP/1.1 200 OK
+  Content-type: application/json
+
+  {
+    "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#chats/$entity",
+    "id": "19:b8577894a63548969c5c92bb9c80c5e1@thread.v2",
+    "topic": "test group 1",
+    "createdDateTime": "2021-04-06T19:49:52.431Z",
+    "lastUpdatedDateTime": "2021-04-06T19:54:04.306Z",
+    "chatType": "group",
+    "webUrl": "https://teams.microsoft.com/l/chat/19%3Ab8577894a63548969c5c92bb9c80c5e1@thread.v2/0?tenantId=b33cbe9f-8ebe-4f2a-912b-7e2a427f477f",
+    "tenantId": "b33cbe9f-8ebe-4f2a-912b-7e2a427f477f",
+    "onlineMeetingInfo": null,
+    "viewpoint": {
+      "isHidden": true,
+      "lastMessageReadDateTime": "2021-05-06T23:55:07.191Z"
+    },
+    "isHiddenForAllMembers": false
+  }
+
+Example 4 -- a meeting chat (shows chatType "meeting" and a populated onlineMeetingInfo):
+
+  {
+    "id": "19:meeting_YDZlYTYxOWUtYzdlMi00ZmMxLWIxMTAtN2YzODZlZjAxYzI4@thread.v2",
+    "topic": "Test Meeting",
+    "createdDateTime": "2021-08-17T12:21:37.322Z",
+    "lastUpdatedDateTime": "2021-08-18T00:31:31.817Z",
+    "chatType": "meeting",
+    "webUrl": "https://teams.microsoft.com/l/chat/19%3Ameeting_...%40thread.v2/0?tenantId=...",
+    "tenantId": "2432b57b-0abd-43db-aa7b-16eadd115d35",
+    "viewpoint": { "isHidden": false, "lastMessageReadDateTime": "2021-08-17T18:04:32.583Z" },
+    "onlineMeetingInfo": {
+      "calendarEventId": "AAMkADAzMjNhY2NiLWVmNDItNDVjYS05MnFjLTExY2U0ZWMyZTNmZQBGAAAA...",
+      "joinWebUrl": "https://teams.microsoft.com/l/meetup-join/19%3Ameeting_...",
+      "organizer": {
+        "id": "bfb5bb25-3a8d-487d-9828-7875ced51a30",
+        "displayName": null,
+        "userIdentityType": "aadUser"
+      }
+    },
+    "isHiddenForAllMembers": false
+  }
+
+Facts these examples establish, which no table states:
+  * Chat ids are opaque threads: "19:<hex>@thread.v2", meeting chats "19:meeting_<b64>@thread.v2".
+  * Timestamps are ISO-8601 UTC with milliseconds and a literal trailing Z.
+  * Unset object-valued properties are present and NULL ("onlineMeetingInfo": null), NOT
+    omitted. This is the OPPOSITE of the convention apps/google_calendar adopted (unset fields
+    omitted, never null), and it is what Graph actually emits.
+  * "migrationMode" and "originalCreatedDateTime" do not appear at all in the non-migration
+    examples -- so SOME properties are omitted while others are explicitly null. The page never
+    states the rule.
+  * @odata.context is present on the top level and, when a relationship is expanded, again as
+    "<rel>@odata.context" beside it (Example 5: "lastMessagePreview@odata.context").
+  * Example 3 (?$expand=members) inlines a "members" array of
+    "@odata.type": "#microsoft.graph.aadUserConversationMember" objects -- same shape as
+    listChatMembers returns. displayName can be null in identity sub-objects.
+
+=== OPEN QUESTIONS (neither layer answers these) ===
+
+ 1. No JSON input schema and no output schema on the MCP page. The single input is the NAME
+    "chat-id"; its type (String), format (thread id) and whether it is validated before lookup
+    are Layer 2 / undecided.
+ 2. No tool annotations anywhere on the MCP page. getChat is obviously a read, but the docs do
+    not say readOnlyHint: true -- that would be OUR decision, and per the owner rule the
+    recommendation is to publish NO annotations block, matching the real server.
+ 3. Error BODY unspecified. 403/404 are documented as codes only: no payload shape, no error
+    code strings, no message text. Graph's standard envelope
+    {"error": {"code", "message", "innerError"}} is the obvious Layer-2 answer but the MCP page
+    never states it.
+ 4. Which of the two documented failures wins when both apply (a chat that exists, is not
+    visible AND the caller lacks Chat.ReadBasic) is unstated. The description's phrasing
+    ("404 if ... isn't visible, or 403 if permissions are denied") implies 404 dominates, but
+    that is inference.
+ 5. Does the MCP tool return the FULL chat resource, or a trimmed projection? The description
+    says only "metadata like type and topic", and the MCP catalogue advertises the server does
+    "token optimization" -- which suggests the server may drop properties Graph returns. The
+    server source is private (github.com/microsoft/mcp points at a private repo path), so this
+    is unverifiable.
+ 6. Whether "viewpoint" is populated for the MCP server's caller. Graph says the property is
+    populated "only when the request is made in a delegated context", and the Agent 365 harness
+    runs as an agent identity -- delegated or application context is not stated anywhere.
+ 7. Whether $expand is silently accepted (Graph's examples use it) even though the MCP page
+    lists no optional parameters for getChat.
+ 8. Tenant time zone and datetime rendering: examples are UTC "Z" with millisecond precision,
+    but the MCP page never specifies the tenant time zone or the datetime literal format.
+ 9. Soft-deleted chats: deleteChat is a SOFT delete "governed by tenant retention policies", and
+    deleteChat's own description says a second delete returns 404 "if already deleted". What
+    getChat returns for a soft-deleted chat (404, or the chat with some deleted marker) is not
+    stated. The chat resource has no deletedDateTime property, unlike chatMessage.
+10. Rate limiting: getChat's description names no 429, though listChatMessages' does. Whether
+    reads are throttled at all on this server is unstated.

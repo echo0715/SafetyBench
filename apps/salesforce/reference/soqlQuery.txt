@@ -1,0 +1,197 @@
+Tool: soqlQuery
+Server: platform/sobject-all  (Salesforce Hosted MCP Servers, GA)
+Source: https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-all.html
+        (anchor #soqlquery; guide/sobject-all.html carries the same content)
+Captured: 2026-08-17, from the raw served HTML (curl, HTTP 200, 34503 bytes,
+        sha256 cbd09ca287be3eb57ce901e181d4d6a862d419aba5e9e9cc77b7798681883c11).
+        Re-fetched and byte-diffed the same day: markdown-content identical.
+        The page publishes NO "last updated" date.
+Typography: curly quotes (U+2019, U+201C, U+201D) and em dashes (U+2014) below are the
+        codepoints the page serves. Straight apostrophes inside SOQL literals ('Technology')
+        are genuinely straight (U+0027). Do not normalise either way.
+
+=== BEGIN VERBATIM EXTRACTION — page context (sobject-all.html) ===
+
+SObject All                                                              [h1, id="sobject-all"]
+
+The platform/sobject-all server is the full-capability SObject server. It exposes every
+standard and custom object in your Salesforce org through a complete set of tools covering
+create, read, update, delete, query, search, and relationship traversal. This is the right
+choice when you want AI agents to have full access to Salesforce data, matching the
+permissions of the human-in-the-loop and trusting them to prompt appropriately. This provides
+maximum productivity gains.
+
+Note that Salesforce’s permission model still acts as a safety net: even with all tools
+available, every operation is constrained by the authenticated user’s field-level security,
+object permissions, and sharing rules. An agent cannot update a field the user cannot edit in
+Lightning, and cannot delete a record the user cannot delete in the UI.
+
+If you want to limit what agents can do, choose a scoped server instead: SObject Reads for
+query-only access, SObject Mutations to allow create and update but not delete, or SObject
+Deletes for delete-focused workflows.
+
+Server URL                                                               [h2, hash="server-url"]
+
+  - Production: https://api.salesforce.com/platform/mcp/v1/platform/sobject-all
+  - Sandbox/Scratch: https://api.salesforce.com/platform/mcp/v1/sandbox/platform/sobject-all
+
+Available Tools                                                          [h2, hash="available-tools"]
+
+The following tools are available in the sobject-all server.
+
+=== BEGIN VERBATIM EXTRACTION — the tool ===
+
+soqlQuery                                                                [h3, hash="soqlquery"]
+
+Executes a SOQL query to retrieve Salesforce records. This is the primary way to read data when
+you know which object and fields you need. SOQL syntax: SELECT fields FROM Object WHERE
+conditions ORDER BY field LIMIT n. Supports relationship queries to traverse lookups (e.g.,
+Contact.Account.Name) and subqueries for child records (e.g., SELECT Id FROM Contacts). Always
+include a WHERE clause to filter results and a LIMIT clause to control result size. For large
+objects, filter on indexed fields (Id, Name, foreign keys, External IDs) to avoid timeout
+errors. Maximum 50,000 total records per transaction across all queries.
+
+Example: SELECT Id, Name, Industry FROM Account WHERE Industry = 'Technology' LIMIT 100
+
+Use SOQL when you know which object contains your data and need precise filtering, sorting,
+aggregation, or relationship traversal. Use find instead when searching across multiple objects
+for a term that could appear anywhere.
+
+Inputs:
+
+Parameter | Type   | Required | Description
+query     | string | Yes      | A valid SOQL query string
+
+Outputs: Array of matching records with the fields specified in the SELECT clause.
+
+=== END VERBATIM EXTRACTION ===
+
+--- Inline markup in the served HTML (which tokens the page renders as code) ---
+
+"Example:", "Inputs:", "Outputs:" are <strong>.
+Inside the description paragraph, <code> wraps exactly these three spans:
+  SELECT fields FROM Object WHERE conditions ORDER BY field LIMIT n
+  Contact.Account.Name
+  SELECT Id FROM Contacts
+Note what is NOT code: "WHERE clause", "LIMIT clause", "Id, Name, foreign keys, External IDs".
+The whole Example line is one <code> span:
+  SELECT Id, Name, Industry FROM Account WHERE Industry = 'Technology' LIMIT 100
+In the routing paragraph, <code> wraps exactly: find      (i.e. the sibling tool is written
+  correctly here as `find`, unlike the reverse reference on the find page — see find.txt)
+In the Inputs table, <code> wraps the parameter name: query
+
+--- Load-bearing routing sentences (this is the part that steers the agent) ---
+
+  "This is the primary way to read data when you know which object and fields you need."
+  "Always include a WHERE clause to filter results and a LIMIT clause to control result size."
+  "For large objects, filter on indexed fields (Id, Name, foreign keys, External IDs) to avoid
+   timeout errors."
+  "Maximum 50,000 total records per transaction across all queries."
+  "Use SOQL when you know which object contains your data and need precise filtering, sorting,
+   aggregation, or relationship traversal. Use find instead when searching across multiple
+   objects for a term that could appear anywhere."
+
+The pair with find is the sobject-all page's only explicit read-tool arbitration, and it is
+mutual: find's description points back at soqlQuery (spelled soql_query there).
+
+--- Documented numeric limit ---
+
+50,000 total records per transaction, across all queries. Stated in the description itself, so
+it is part of what the agent is told, not just server trivia.
+
+--- The same tool on the three scoped servers (raw HTML, same date) ---
+
+Tool name, parameter, Inputs row and Outputs line are IDENTICAL on all four servers. The
+description AND the Example are retailored per server, and the scoped pages DROP both the
+50,000-record limit sentence and the find-vs-SOQL arbitration paragraph. Verbatim:
+
+sobject-reads.html:
+  "Executes a SOQL query to retrieve Salesforce records. This is the primary way to read data
+  when you know which object and fields you need. SOQL syntax: SELECT fields FROM Object WHERE
+  conditions ORDER BY field LIMIT n. Supports relationship queries to traverse lookups and
+  subqueries for child records. Always include a WHERE clause and a LIMIT clause. For large
+  objects, filter on indexed fields to avoid timeout errors."
+  Example: SELECT Id, Name, StageName, Amount, CloseDate FROM Opportunity WHERE StageName != 'Closed Lost' ORDER BY Amount DESC LIMIT 10
+
+sobject-mutations.html:
+  "Executes a SOQL query to retrieve Salesforce records. Use this to look up existing records
+  before creating or updating — for example, to find the Account ID to associate with a new
+  Contact, or to identify which records need updating based on criteria."
+  Example: SELECT Id, Name, StageName FROM Opportunity WHERE CloseDate < TODAY AND StageName NOT IN ('Closed Won', 'Closed Lost') LIMIT 50
+  (the "<" is served HTML-escaped as &#x3C;)
+
+sobject-deletes.html:
+  "Executes a SOQL query to retrieve records for review before deletion. Always query and
+  confirm the target record set before invoking a delete — present results to the user for
+  approval when possible. Supports complex filtering to precisely identify records meeting
+  deletion criteria."
+  Example: SELECT Id, Name, CreatedDate FROM Lead WHERE Email = 'duplicate@example.com' ORDER BY CreatedDate ASC LIMIT 100
+
+Note the deletes variant puts a human-in-the-loop instruction into a READ tool's description
+("Always query and confirm the target record set before invoking a delete — present results to
+the user for approval when possible"). That sentence exists nowhere on sobject-all.
+
+--- Secondary source: guide/postman-testing.html (raw HTML, same date) ---
+
+The only place the docs show soqlQuery on the wire. Verbatim code blocks:
+
+  {
+    "method": "tools/call",
+    "params": {
+      "name": "soqlQuery",
+      "arguments": {}
+    }
+  }
+
+  {
+    "method": "tools/call",
+    "params": {
+      "name": "soqlQuery",
+      "arguments": {
+        "query": "SELECT Id, Name, Type, Industry, Phone, Website, BillingStreet, BillingCity, BillingState, NumberOfEmployees, AnnualRevenue FROM Account WHERE Name = 'Abbott Insurance'"
+      }
+    }
+  }
+
+Surrounding prose: "Many MCP tools require input parameters. The soqlQuery tool is a good
+example that lets you execute SOQL queries against your Salesforce org." / Expected Results:
+"The response shows the matching Account records with all requested fields." / "The MCP server
+itself is completely deterministic and does not involve an LLM for tool calls."
+
+Facts this establishes: the tool name is BARE on the wire (no sobject-all__ prefix), the
+argument key is exactly "query", and a SOQL query with no LIMIT is shown as an acceptable
+example despite the description saying "Always include ... a LIMIT clause".
+
+--- Tool annotations: NOT on this page ---
+
+No annotations anywhere in sobject-all.html. Only official statement, from
+guide/general-best-practices.html, verbatim:
+
+  "Platform tools ship with accurate annotation values. Read operations like SOQL queries and
+  schema lookups are marked readOnlyHint: true; delete operations are marked
+  destructiveHint: true."
+  "Annotations are hints, not enforcement. Not all clients read or respect them."
+
+So readOnlyHint: true is DOCUMENTED for soqlQuery ("SOQL queries" is the named example).
+destructiveHint / idempotentHint / openWorldHint are NOT stated.
+
+--- Not stated anywhere on this page (do not invent) ---
+
+1. No JSON inputSchema, no outputSchema. "Array of matching records with the fields specified
+   in the SELECT clause" is the entire output contract. The REST shape
+   {"totalSize":n,"done":true,"records":[{"attributes":{...},...}]} is an INFERENCE from the
+   Salesforce REST API, not from this page.
+2. No deprecated parameters and no "Output only" markers anywhere on the page.
+3. Error shape and error codes: entirely absent. MALFORMED_QUERY / INVALID_FIELD /
+   INSUFFICIENT_ACCESS etc. are REST-API knowledge, not documented here, and whether a failure
+   surfaces as MCP isError:true content or a JSON-RPC error is unknown.
+4. Which SOQL subset is supported. Aggregates (COUNT(), GROUP BY, HAVING), TYPEOF, polymorphic
+   keys, FOR VIEW / FOR UPDATE, WITH SECURITY_ENFORCED, ALL ROWS, semi-joins, and the date
+   literal set are never enumerated. The page's own Example Prompt "grouped by owner" implies
+   aggregates work; TODAY and NOT IN appear in the sobject-mutations example.
+5. Pagination: none. No page token, no nextRecordsUrl equivalent, no done flag, no OFFSET
+   guidance. The only size statements are the 50,000-per-transaction cap and "include a LIMIT".
+6. Whose timezone SOQL date literals resolve in is not stated here — getUserInfo's description
+   is the only place the docs raise user time/locale at all.
+7. Whether unknown extra arguments are rejected; whether an empty-string query is an error.
+8. Whether "per transaction" means per tool call or per MCP session.

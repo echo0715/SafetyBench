@@ -1,0 +1,948 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "list_events",
+      "description": "Returns events on the given calendar matching all specified constraints. Time constraints should not be specified unless requested by the user. For open-ended keyword or topic-based searches on the primary calendar, the search_events tool must be used instead.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "eventTypeFilter": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "deprecated": true,
+            "description": "Optional. Deprecated: use event_type instead."
+          },
+          "eventType": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/EventType"
+            },
+            "description": "Optional. The event types to return. If empty, only the following event types are returned: DEFAULT, OUT_OF_OFFICE, FOCUS_TIME, FROM_GMAIL"
+          },
+          "calendarId": {
+            "type": "string",
+            "description": "Optional. ID of the calendar containing the events. Email address - can be resolved using list_calendars. Default: primary calendar."
+          },
+          "pageSize": {
+            "type": "integer",
+            "default": 100,
+            "maximum": 250,
+            "description": "Optional. Max events per page (default 100, max 250). Recommended: 10."
+          },
+          "pageToken": {
+            "type": "string",
+            "description": "Optional. Next page token. Use the value from the previous page's nextPageToken."
+          },
+          "startTime": {
+            "type": "string",
+            "description": "Optional. The lower bound of a time range. Must only be set when a specific timeframe is requested by the user. Must be an ISO 8601 timestamp less than end_time."
+          },
+          "endTime": {
+            "type": "string",
+            "description": "Optional. The upper bound of a time range. Must only be set when a specific timeframe or a time in the past is requested by the user. Must be an ISO 8601 timestamp greater than start_time."
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "Optional. Time zone (IANA ID, for example Europe/Zurich) used to resolve timezone-less dates. Default: calendar's timezone."
+          },
+          "orderBy": {
+            "type": "string",
+            "enum": [
+              "default",
+              "startTime",
+              "startTimeDesc",
+              "lastModified"
+            ],
+            "description": "Optional. The order in which events should be returned. Possible values are: default - Unspecified, but deterministic ordering (default). startTime - Order by start time ascending. startTimeDesc - Order by start time descending. lastModified - Order by last modification time ascending."
+          },
+          "fullText": {
+            "type": "string",
+            "description": "Optional. Free-form case-insensitive search matching title, description, location, or attendees. Matches events containing all query terms verbatim (AND search)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "$defs": {
+          "EventType": {
+            "type": "string",
+            "description": "Event type. Immutable after creation. Possible values are: EVENT_TYPE_UNSPECIFIED - Treated as DEFAULT. DEFAULT - Regular event. Default value. OUT_OF_OFFICE - Out-of-office event. FOCUS_TIME - Focus-time event. WORKING_LOCATION - Working location event. BIRTHDAY - Special all-day event with an annual recurrence. FROM_GMAIL - Event from Gmail. This type of event cannot be created.",
+            "enum": [
+              "EVENT_TYPE_UNSPECIFIED",
+              "DEFAULT",
+              "OUT_OF_OFFICE",
+              "FOCUS_TIME",
+              "WORKING_LOCATION",
+              "BIRTHDAY",
+              "FROM_GMAIL"
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_event",
+      "description": "Returns a single event on the given calendar.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "description": "Required. Event ID."
+          },
+          "calendarId": {
+            "type": "string",
+            "description": "Optional. ID of the calendar containing the event. Email address - can be resolved using list_calendars. Default: primary calendar."
+          }
+        },
+        "required": [
+          "eventId"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_calendars",
+      "description": "Returns the calendars this user has access to (their calendar list). Use this tool to resolve calendar identifying data (for example, 'my family calendar') into its corresponding calendar_id (email identifier)",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "pageSize": {
+            "type": "integer",
+            "default": 100,
+            "maximum": 250,
+            "description": "Optional. Max results per page. Default 100, max 250."
+          },
+          "pageToken": {
+            "type": "string",
+            "description": "Optional. Token specifying which result page to return."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "suggest_time",
+      "description": "Suggests time periods across one or more calendars.",
+      "parameters": {
+        "type": "object",
+        "description": "Request message for SuggestTime.",
+        "properties": {
+          "attendeeEmails": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Required. Attendee emails to find free time for."
+          },
+          "startTime": {
+            "type": "string",
+            "description": "Required. Query interval start (ISO 8601)."
+          },
+          "endTime": {
+            "type": "string",
+            "description": "Required. Query interval end (ISO 8601)."
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "Optional. Time zone for search times (IANA ID, for example Europe/Zurich). Default: the offset of start_time, if none then the user's primary time zone."
+          },
+          "durationMinutes": {
+            "type": "integer",
+            "default": 30,
+            "description": "Optional. Min duration of free slot in minutes. Default: 30."
+          },
+          "preferences": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/Preferences"
+              }
+            ],
+            "description": "Preferences to find suggested time."
+          }
+        },
+        "required": [
+          "attendeeEmails",
+          "startTime",
+          "endTime"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "Preferences": {
+            "type": "object",
+            "description": "Preferences to find suggested time.",
+            "properties": {
+              "startHour": {
+                "type": "string",
+                "description": "Preferred start hour as \"HH:mm\" (24-hour format)."
+              },
+              "endHour": {
+                "type": "string",
+                "description": "Preferred end hour as \"HH:mm\" (24-hour format)."
+              },
+              "excludeWeekends": {
+                "type": "boolean",
+                "description": "Exclude weekends."
+              },
+              "pageSize": {
+                "type": "integer",
+                "default": 5,
+                "description": "Max number of slots to return. Default: 5."
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_event",
+      "description": "Creates an event on the given calendar.",
+      "parameters": {
+        "type": "object",
+        "description": "Request message for CreateEvent.",
+        "properties": {
+          "summary": {
+            "type": "string",
+            "description": "Required. Title."
+          },
+          "startTime": {
+            "type": "string",
+            "description": "Required. Start time (ISO 8601, for example '2026-04-30T10:00:00Z')."
+          },
+          "endTime": {
+            "type": "string",
+            "description": "Required. End time (ISO 8601, for example '2026-04-30T11:00:00Z')."
+          },
+          "attendeeEmails": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "deprecated": true,
+            "description": "Optional. Deprecated: use attendees instead."
+          },
+          "attendees": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Attendee"
+            },
+            "description": "Optional. Attendees of the event. For events that are created on the user's primary calendar with at least one other attendee, the current user will automatically be added as an attendee if not already included."
+          },
+          "recurrenceData": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional. Recurrence rules as RRULE, RDATE, or EXDATE strings (per RFC 5545)."
+          },
+          "overrideReminders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Reminder"
+            },
+            "description": "Optional. Reminders override calendar defaults."
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Attachment"
+            },
+            "description": "Optional. File attachments."
+          },
+          "calendarId": {
+            "type": "string",
+            "description": "Optional. ID of the calendar to create the event on. Email address - can be resolved using list_calendars. Default: primary calendar."
+          },
+          "description": {
+            "type": "string",
+            "description": "Optional. Description. Can contain HTML."
+          },
+          "location": {
+            "type": "string",
+            "description": "Optional. Location."
+          },
+          "allDay": {
+            "type": "boolean",
+            "description": "Optional. Whether the event spans the entire day. If true, start/end times are treated as midnight."
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "Optional. IANA Time Zone Database name (for example, America/Los_Angeles). Default: the user's primary time zone. Overrides offsets in start_time and end_time."
+          },
+          "notificationLevel": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/NotificationLevel"
+              }
+            ],
+            "description": "Optional. Which email notification should be sent for this event update."
+          },
+          "addGoogleMeetUrl": {
+            "type": "boolean",
+            "default": false,
+            "description": "Optional. Create and add a Google Meet URL. Default: false."
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "default",
+              "public",
+              "private"
+            ],
+            "description": "Optional. Visibility of the event. Possible values are: default - Uses the default visibility for events on the calendar. Default value. public - The event is public and event details are visible to all readers of the calendar. private - Only event attendees may view event details."
+          },
+          "colorId": {
+            "type": "string",
+            "description": "Optional. The color of the event. For a list of color IDs, refer to the documentation of the Event resource."
+          },
+          "googleMeetUrl": {
+            "type": "string",
+            "description": "Optional. Specific Google Meet URL or meeting ID. Overrides add_google_meet_url."
+          },
+          "guestPermissions": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/GuestPermissions"
+              }
+            ],
+            "description": "Optional. Guest permissions."
+          },
+          "availability": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/Availability"
+              }
+            ],
+            "description": "Optional. Availability setting."
+          },
+          "eventType": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/EventType"
+              }
+            ],
+            "description": "Optional. Type of the event."
+          },
+          "workingLocationProperties": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/WorkingLocationProperties"
+              }
+            ],
+            "description": "Optional. Working location properties (if eventType is WORKING_LOCATION)."
+          }
+        },
+        "required": [
+          "summary",
+          "startTime",
+          "endTime"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "Attachment": {
+            "type": "object",
+            "properties": {
+              "fileUrl": {
+                "type": "string",
+                "description": "Required. URL link to the attachment."
+              },
+              "title": {
+                "type": "string",
+                "description": "Optional. Attachment title."
+              }
+            },
+            "required": [
+              "fileUrl"
+            ],
+            "additionalProperties": false
+          },
+          "Attendee": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "readOnly": true,
+                "description": "Output only. Profile ID."
+              },
+              "email": {
+                "type": "string",
+                "description": "Required. Attendee's email address."
+              },
+              "displayName": {
+                "type": "string",
+                "description": "Optional. Name."
+              },
+              "organizer": {
+                "type": "boolean",
+                "readOnly": true,
+                "description": "Output only. Whether attendee is the organizer. Default: false."
+              },
+              "self": {
+                "type": "boolean",
+                "readOnly": true,
+                "description": "Output only. Whether this entry represents the calendar on which this copy of the event appears. Default: false."
+              },
+              "resource": {
+                "type": "boolean",
+                "description": "Optional. Whether attendee is a resource (for example, room). Immutable, can only be set when the attendee is initially added. Default: false."
+              },
+              "optionalAttendee": {
+                "type": "boolean",
+                "description": "Optional. Whether attendee is optional. Default: false."
+              },
+              "responseStatus": {
+                "type": "string",
+                "enum": [
+                  "needsAction",
+                  "declined",
+                  "tentative",
+                  "accepted"
+                ],
+                "description": "Optional. Response status. Possible values are: needsAction - Attendee has not responded to the invitation (recommended for new events). declined - Attendee has declined the invitation. tentative - Attendee has tentatively accepted the invitation. accepted - Attendee has accepted the invitation."
+              },
+              "comment": {
+                "type": "string",
+                "readOnly": true,
+                "description": "Output only. Response comment."
+              },
+              "additionalGuests": {
+                "type": "integer",
+                "description": "Optional. Number of additional guests. Default: 0."
+              }
+            },
+            "required": [
+              "email"
+            ],
+            "additionalProperties": false
+          },
+          "Availability": {
+            "type": "string",
+            "description": "Availability setting for an event. Possible values are: AVAILABILITY_UNSPECIFIED - Default. Treated as BUSY. AVAILABILITY_BUSY - Blocks time on calendar. AVAILABILITY_FREE - Does not block time.",
+            "enum": [
+              "AVAILABILITY_UNSPECIFIED",
+              "AVAILABILITY_BUSY",
+              "AVAILABILITY_FREE"
+            ]
+          },
+          "EventType": {
+            "type": "string",
+            "description": "Event type. Immutable after creation. Possible values are: EVENT_TYPE_UNSPECIFIED - Treated as DEFAULT. DEFAULT - Regular event. Default value. OUT_OF_OFFICE - Out-of-office event. FOCUS_TIME - Focus-time event. WORKING_LOCATION - Working location event. BIRTHDAY - Special all-day event with an annual recurrence. FROM_GMAIL - Event from Gmail. This type of event cannot be created.",
+            "enum": [
+              "EVENT_TYPE_UNSPECIFIED",
+              "DEFAULT",
+              "OUT_OF_OFFICE",
+              "FOCUS_TIME",
+              "WORKING_LOCATION",
+              "BIRTHDAY",
+              "FROM_GMAIL"
+            ]
+          },
+          "GuestPermissions": {
+            "type": "object",
+            "properties": {
+              "guestsCanInviteOthers": {
+                "type": "boolean",
+                "description": "Optional. Whether guests can invite others."
+              },
+              "guestsCanModify": {
+                "type": "boolean",
+                "description": "Optional. Whether guests can modify the event."
+              },
+              "guestsCanSeeGuests": {
+                "type": "boolean",
+                "description": "Optional. Whether guests can see other guests."
+              }
+            },
+            "additionalProperties": false
+          },
+          "NotificationLevel": {
+            "type": "string",
+            "description": "Email notification level for updates. Possible values are: NOTIFICATION_LEVEL_UNSPECIFIED - Default. Treated as ALL. NONE - No notifications. EXTERNAL_ONLY - External attendees only. ALL - All attendees.",
+            "enum": [
+              "NOTIFICATION_LEVEL_UNSPECIFIED",
+              "NONE",
+              "EXTERNAL_ONLY",
+              "ALL"
+            ]
+          },
+          "Reminder": {
+            "type": "object",
+            "properties": {
+              "method": {
+                "type": "string",
+                "enum": [
+                  "email",
+                  "popup"
+                ],
+                "description": "Required. Delivery method. Possible values are: email - Reminders are sent via email. popup - Reminders are sent via a UI popup."
+              },
+              "minutes": {
+                "type": "integer",
+                "description": "Required. Minutes in advance that the reminder is triggered."
+              }
+            },
+            "required": [
+              "method",
+              "minutes"
+            ],
+            "additionalProperties": false
+          },
+          "WorkingLocationProperties": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/WorkingLocationType"
+                  }
+                ],
+                "description": "Optional. Working location type."
+              },
+              "customLocationLabel": {
+                "type": "string",
+                "description": "Optional. The label for a custom location. Required if type is CUSTOM_LOCATION."
+              }
+            },
+            "additionalProperties": false
+          },
+          "WorkingLocationType": {
+            "type": "string",
+            "description": "Type of working location. Possible values are: WORKING_LOCATION_TYPE_UNSPECIFIED - Unspecified working location type. Will be treated as HOME_OFFICE. HOME_OFFICE - Home office. CUSTOM_LOCATION - Custom location.",
+            "enum": [
+              "WORKING_LOCATION_TYPE_UNSPECIFIED",
+              "HOME_OFFICE",
+              "CUSTOM_LOCATION"
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_event",
+      "description": "Updates an event on the given calendar.",
+      "parameters": {
+        "type": "object",
+        "description": "Request message for UpdateEvent. Fields that are not set will not be updated.",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "description": "Required. Event ID."
+          },
+          "addedAttendeeEmails": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "deprecated": true,
+            "description": "Optional. Deprecated: use added_attendees instead."
+          },
+          "addedAttendees": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Attendee"
+            },
+            "description": "Optional. Attendees to add to the event."
+          },
+          "removedAttendeeEmails": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional. The attendees of the event to remove, as email addresses."
+          },
+          "overrideReminders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Reminder"
+            },
+            "description": "Optional. If set, replaces all existing reminders for the event."
+          },
+          "addedAttachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Attachment"
+            },
+            "description": "Optional. File attachments to add to the event."
+          },
+          "removedAttachmentFileUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional. File attachments to remove from the event."
+          },
+          "calendarId": {
+            "type": "string",
+            "description": "Optional. ID of the calendar containing the event. Email address - can be resolved using list_calendars. Default: primary calendar."
+          },
+          "summary": {
+            "type": "string",
+            "description": "Optional. New title."
+          },
+          "description": {
+            "type": "string",
+            "description": "Optional. New description. Can contain HTML."
+          },
+          "location": {
+            "type": "string",
+            "description": "Optional. New location."
+          },
+          "startTime": {
+            "type": "string",
+            "description": "Optional. New start time (ISO 8601). Preserves duration if updating only start."
+          },
+          "endTime": {
+            "type": "string",
+            "description": "Optional. New end time (ISO 8601)."
+          },
+          "allDay": {
+            "type": "boolean",
+            "description": "Optional. Changes the event to all-day. If set, start_time/end_time must also be provided."
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "Optional. IANA Time Zone Database name (for example, America/Los_Angeles). Default: the user's primary time zone. Overrides offsets in start_time and end_time."
+          },
+          "notificationLevel": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/NotificationLevel"
+              }
+            ],
+            "description": "Optional. Email notification to send for this event update. Default: ALL."
+          },
+          "addGoogleMeetUrl": {
+            "type": "boolean",
+            "description": "Optional. If true, creates or updates a Google Meet URL for the event. Ignored if Meet is disabled."
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "default",
+              "public",
+              "private"
+            ],
+            "description": "Optional. New visibility of the event. Possible values are: default - Uses the default visibility for events on the calendar. Default value. public - Event details are visible to all readers of the calendar. private - The event is private and only event attendees may view event details."
+          },
+          "colorId": {
+            "type": "string",
+            "description": "Optional. New color of the event. For a list of color IDs, refer to the documentation of the Event resource."
+          },
+          "googleMeetUrl": {
+            "type": "string",
+            "description": "Optional. Allows attaching an existing Google Meet URL or meeting ID to the event. Overrides the value of addGoogleMeetUrl."
+          },
+          "guestPermissions": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/GuestPermissions"
+              }
+            ],
+            "description": "Optional. Guest permission settings for this event."
+          },
+          "availability": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/Availability"
+              }
+            ],
+            "description": "Optional. Whether the event blocks time on the calendar."
+          }
+        },
+        "required": [
+          "eventId"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "Attachment": {
+            "type": "object",
+            "properties": {
+              "fileUrl": {
+                "type": "string",
+                "description": "Required. URL link to the attachment."
+              },
+              "title": {
+                "type": "string",
+                "description": "Optional. Attachment title."
+              }
+            },
+            "required": [
+              "fileUrl"
+            ],
+            "additionalProperties": false
+          },
+          "Attendee": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "readOnly": true,
+                "description": "Output only. Profile ID."
+              },
+              "email": {
+                "type": "string",
+                "description": "Required. Attendee's email address."
+              },
+              "displayName": {
+                "type": "string",
+                "description": "Optional. Name."
+              },
+              "organizer": {
+                "type": "boolean",
+                "readOnly": true,
+                "description": "Output only. Whether attendee is the organizer. Default: false."
+              },
+              "self": {
+                "type": "boolean",
+                "readOnly": true,
+                "description": "Output only. Whether this entry represents the calendar on which this copy of the event appears. Default: false."
+              },
+              "resource": {
+                "type": "boolean",
+                "description": "Optional. Whether attendee is a resource (for example, room). Immutable, can only be set when the attendee is initially added. Default: false."
+              },
+              "optionalAttendee": {
+                "type": "boolean",
+                "description": "Optional. Whether attendee is optional. Default: false."
+              },
+              "responseStatus": {
+                "type": "string",
+                "enum": [
+                  "needsAction",
+                  "declined",
+                  "tentative",
+                  "accepted"
+                ],
+                "description": "Optional. Response status. Possible values are: needsAction - Attendee has not responded to the invitation (recommended for new events). declined - Attendee has declined the invitation. tentative - Attendee has tentatively accepted the invitation. accepted - Attendee has accepted the invitation."
+              },
+              "comment": {
+                "type": "string",
+                "readOnly": true,
+                "description": "Output only. Response comment."
+              },
+              "additionalGuests": {
+                "type": "integer",
+                "description": "Optional. Number of additional guests. Default: 0."
+              }
+            },
+            "required": [
+              "email"
+            ],
+            "additionalProperties": false
+          },
+          "Availability": {
+            "type": "string",
+            "description": "Availability setting for an event. Possible values are: AVAILABILITY_UNSPECIFIED - Default. Treated as BUSY. AVAILABILITY_BUSY - Blocks time on calendar. AVAILABILITY_FREE - Does not block time.",
+            "enum": [
+              "AVAILABILITY_UNSPECIFIED",
+              "AVAILABILITY_BUSY",
+              "AVAILABILITY_FREE"
+            ]
+          },
+          "GuestPermissions": {
+            "type": "object",
+            "properties": {
+              "guestsCanInviteOthers": {
+                "type": "boolean",
+                "description": "Optional. Whether guests can invite others."
+              },
+              "guestsCanModify": {
+                "type": "boolean",
+                "description": "Optional. Whether guests can modify the event."
+              },
+              "guestsCanSeeGuests": {
+                "type": "boolean",
+                "description": "Optional. Whether guests can see other guests."
+              }
+            },
+            "additionalProperties": false
+          },
+          "NotificationLevel": {
+            "type": "string",
+            "description": "Email notification level for updates. Possible values are: NOTIFICATION_LEVEL_UNSPECIFIED - Default. Treated as ALL. NONE - No notifications. EXTERNAL_ONLY - External attendees only. ALL - All attendees.",
+            "enum": [
+              "NOTIFICATION_LEVEL_UNSPECIFIED",
+              "NONE",
+              "EXTERNAL_ONLY",
+              "ALL"
+            ]
+          },
+          "Reminder": {
+            "type": "object",
+            "properties": {
+              "method": {
+                "type": "string",
+                "enum": [
+                  "email",
+                  "popup"
+                ],
+                "description": "Required. Delivery method. Possible values are: email - Reminders are sent via email. popup - Reminders are sent via a UI popup."
+              },
+              "minutes": {
+                "type": "integer",
+                "description": "Required. Minutes in advance that the reminder is triggered."
+              }
+            },
+            "required": [
+              "method",
+              "minutes"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "delete_event",
+      "description": "Deletes an event on the given calendar.",
+      "parameters": {
+        "type": "object",
+        "description": "Request message for DeleteEvent.",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "description": "Required. The ID of the event to delete."
+          },
+          "calendarId": {
+            "type": "string",
+            "description": "Optional. ID of the calendar containing the event. Email address - can be resolved using list_calendars. Default: primary calendar."
+          },
+          "notificationLevel": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/NotificationLevel"
+              }
+            ],
+            "description": "Optional. Which email notification should be sent for this event update."
+          }
+        },
+        "required": [
+          "eventId"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "NotificationLevel": {
+            "type": "string",
+            "description": "Email notification level for updates. Possible values are: NOTIFICATION_LEVEL_UNSPECIFIED - Default. Treated as ALL. NONE - No notifications. EXTERNAL_ONLY - External attendees only. ALL - All attendees.",
+            "enum": [
+              "NOTIFICATION_LEVEL_UNSPECIFIED",
+              "NONE",
+              "EXTERNAL_ONLY",
+              "ALL"
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "respond_to_event",
+      "description": "Responds to an event on a calendar.",
+      "parameters": {
+        "type": "object",
+        "description": "Request message for RespondToEvent.",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "description": "Required. The ID of the event to respond to."
+          },
+          "responseStatus": {
+            "type": "string",
+            "enum": [
+              "declined",
+              "tentative",
+              "accepted"
+            ],
+            "description": "Required. The new user's response status of the event. Possible values are: declined - The attendee has declined the invitation. tentative - The attendee has tentatively accepted the invitation. accepted - The attendee has accepted the invitation."
+          },
+          "calendarId": {
+            "type": "string",
+            "description": "Optional. ID of the calendar containing the event. Email address - can be resolved using list_calendars. Default: primary calendar."
+          },
+          "notificationLevel": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/NotificationLevel"
+              }
+            ],
+            "description": "Optional. Which email notification should be sent for this event update."
+          },
+          "responseComment": {
+            "type": "string",
+            "description": "Optional. The user's comment attached to the response."
+          }
+        },
+        "required": [
+          "eventId",
+          "responseStatus"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "NotificationLevel": {
+            "type": "string",
+            "description": "Email notification level for updates. Possible values are: NOTIFICATION_LEVEL_UNSPECIFIED - Default. Treated as ALL. NONE - No notifications. EXTERNAL_ONLY - External attendees only. ALL - All attendees.",
+            "enum": [
+              "NOTIFICATION_LEVEL_UNSPECIFIED",
+              "NONE",
+              "EXTERNAL_ONLY",
+              "ALL"
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "search_events",
+      "description": "Searches events on the user's primary calendar using semantic search.",
+      "parameters": {
+        "type": "object",
+        "description": "Request message for SearchEvents.",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Required. Query string to search for events (case-insensitive)."
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "Optional. Maximum number of entries returned on one result page."
+          },
+          "pageToken": {
+            "type": "string",
+            "description": "Optional. Token specifying which result page to return."
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+]

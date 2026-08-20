@@ -1,0 +1,272 @@
+ Tool: mcp_graph_chat_listChats
+ Server: mcp_TeamsServer  (Display name: Teams)
+
+================================================================================
+ PROVENANCE
+================================================================================
+ LAYER 1 (REPLICATED, verbatim) source:
+   https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-teams-tools
+   Page title: "Teams reference (preview)"
+   <meta ms.date> 2026-08-03T00:00:00Z ; <meta updated_at> 2026-08-04T01:06:00Z
+   Fetched 2026-08-19, HTTP 200, 61094 bytes, md5 7e9208a2ff483b0b562717a4f9cb0fd8
+   Section: "Chat tools" -> <h3 id="mcp_graph_chat_listchats">
+   (Heading id is lowercased by the site; the heading TEXT carries the real
+    camelCase and is the tool name.)
+   The mirror URL
+   https://learn.microsoft.com/en-us/microsoft-agent-365/mcp-server-reference/teams
+   302-redirects here and is byte-identical.
+
+ LAYER 2 (DERIVED, cited) sources -- types/shapes NOT published on the MCP page:
+   graph:https://learn.microsoft.com/en-us/graph/api/chat-list        (110055 bytes, HTTP 200)
+   graph:https://learn.microsoft.com/en-us/graph/api/resources/chat   (70426 bytes, HTTP 200)
+
+================================================================================
+ PAGE-LEVEL NOTICES (verbatim -- apply to every tool on this page)
+================================================================================
+ Note
+ Features in this article are powered by the standard harness, which uses the
+ billing options described in Licensing for agents powered by the standard
+ harness. Learn how to access standard features in Access standard agents and
+ agent flows.
+
+ Important
+ This is a preview feature.
+ - Microsoft releases preview features before an official release so that
+   customers can get early access and provide feedback.
+ - Preview features have restricted functionality and aren't meant for
+   production use.
+ - Microsoft might change preview MCP tool names and parameters. Avoid
+   hard-coded dependencies. Microsoft maintains scenario support.
+ - Preview features are subject to Microsoft supplemental terms of use.
+
+ Overview table (verbatim):
+   Server ID       | mcp_TeamsServer
+   Tenant-level URL| https://agent365.svc.cloud.microsoft/agents/tenants/{tenantId}/servers/mcp_TeamsServer
+   Display name    | Teams
+   Scope           | McpServers.Teams.All
+   Description     | Microsoft Teams tools to manage chats, channels, and users
+                     or messages within them. Use this MCP Server for Teams
+                     operations like creating, updating, and retrieving chats and
+                     chat messages, managing teams and channels, and performing
+                     administrative tasks related to these tasks.
+
+ Key features (page-level list, verbatim):
+ - Full create, read, update, and delete (CRUD) operations for chats and channels.
+ - Support for private, shared, and standard channels.
+ - Message threading and replies.
+ - Member role management.
+ - OData query support for filtering and pagination.
+
+================================================================================
+ LAYER 1 -- WHAT THE MCP PAGE PUBLISHES FOR THIS TOOL (complete, verbatim)
+================================================================================
+ The entry consists of exactly four lines of markup. Reproduced in full:
+
+ mcp_graph_chat_listChats
+
+ Endpoint: GET /v1.0/chats
+
+ Lists chats for the caller with optional $top, $filter, $expand, and $orderby.
+ Returns only visible chats; hidden or system chats might be excluded. Returns a
+ 400 for invalid sort expressions.
+
+ Optional Parameters: $top, $orderby, $expand, $filter
+
+ [extraction notes]
+  * There is NO "Required parameters:" line on this tool. The label used here is
+    "Optional Parameters:" with a capital P -- the page is inconsistent about
+    this casing ("Required parameters:" is lowercase p). Both are copied as-is.
+  * In the raw HTML, $top / $filter / $expand / $orderby are each wrapped in
+    <code>; the parameter NAMES therefore include the leading '$'.
+  * The parameter list order in the description ($top, $filter, $expand,
+    $orderby) DIFFERS from the order in the Optional Parameters line
+    ($top, $orderby, $expand, $filter). Preserved, not normalised.
+  * The endpoint carries the /v1.0 prefix (23 of 25 tools do; updateChannel and
+    updateChannelMember do not).
+  * NO parameter types, NO input schema, NO output schema, NO tool annotations
+    (no destructiveHint / idempotentHint / readOnlyHint / openWorldHint) appear
+    anywhere on the page for any tool. Do not invent them.
+
+ Error codes stated in the prose: 400 (invalid sort expressions).
+
+ Load-bearing sentences (these steer agent behaviour and must survive verbatim):
+  * "Returns only visible chats; hidden or system chats might be excluded."
+      -- tells the agent the listing is NOT exhaustive, so "not in the list"
+         does not mean "does not exist".
+  * "Returns a 400 for invalid sort expressions."
+      -- the only documented failure mode; implies $orderby is validated.
+
+================================================================================
+ LAYER 2 -- DERIVED FROM MICROSOFT GRAPH (types/shapes, each cited)
+================================================================================
+ graph:https://learn.microsoft.com/en-us/graph/api/chat-list
+
+ Namespace: microsoft.graph
+ "Retrieve the list of chats that the user is part of."
+ "This method supports federation. When a user ID is provided, the calling
+ application must belong to the same tenant that the user belongs to."
+
+ Note (verbatim, Graph page):
+ "This API currently has the following limitation: when the API is called with
+ the $expand=members query parameter, the response returns a maximum of 25
+ member items, even if a larger $top value is specified. This behavior differs
+ from the expected behavior where the $top parameter controls the maximum number
+ of items returned. As a result, applications that rely on $expand=members might
+ not retrieve the full list of members in a single request."
+
+ "The API also behaves differently in one or more national clouds."
+
+ Permissions (Graph):
+   Delegated (work or school account) | Chat.ReadBasic, Chat.Read, Chat.ReadWrite
+   Delegated (personal Microsoft account) | Not supported.
+   Application | Chat.ReadBasic.All*, Chat.Read.All*, Chat.ReadWrite.All*
+ (The MCP server's own scope is McpServers.Teams.All -- see Overview table.)
+
+ HTTP request forms (Graph). The MCP tool pins the FIRST of these:
+   GET /chats                                             <-- MCP endpoint (with /v1.0)
+   GET /me/chats
+   GET /users/{user-id | user-principal-name}/chats
+
+ Optional query parameters (Graph table, verbatim):
+   $expand   | Currently supports members and lastMessagePreview properties.
+   $top      | Controls the number of items per response. Maximum allowed $top value is 50.
+   $filter   | Filters results.
+   $orderby  | Currently supports lastMessagePreview/createdDateTime in descending
+               order. Ascending order is currently not supported.
+   "The other OData query parameters are not currently supported."
+
+ Note (verbatim, Graph page) -- pagination:
+ "The $top query parameter might not return all chats within a single response
+ object. If the result set for all chats spans multiple pages, the response
+ object includes an @odata.nextLink property that contains a URL to the next page
+ of results. If that property is present, continue making additional requests
+ with the @odata.nextLink URL in each response, until all the results are
+ returned."
+
+ Request headers: Authorization | Bearer {token}. Required.
+ Request body: "Don't supply a request body for this method."
+ Response: "If successful, this method returns a 200 OK response code and a
+ collection of chat objects in the response body."
+
+ -- Response envelope, from the Graph examples (verbatim shape) --
+ HTTP/1.1 200 OK
+ Content-type: application/json
+ {
+     "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#chats",
+     "@odata.count": 3,
+     "@odata.nextLink": "https://graph.microsoft.com/v1.0/chats?$orderby=...&$skiptoken=...",
+     "value": [ { chat }, ... ]
+ }
+ (Continuation is a $skiptoken inside the @odata.nextLink URL. The token is an
+ opaque base64-ish blob; its internal format is not documented.)
+
+ -- chat resource --
+ graph:https://learn.microsoft.com/en-us/graph/api/resources/chat
+
+ Properties (Property | Type | Description), verbatim:
+   chatType | chatType | Specifies the type of chat. The possible values are:
+     group, oneOnOne, meeting, unknownFutureValue.
+   createdDateTime | dateTimeOffset | Date and time at which the chat was created. Read-only.
+   id | String | The chat's unique identifier. Read-only.
+   isHiddenForAllMembers | Boolean | Indicates whether the chat is hidden for all
+     its members. Read-only.
+   lastUpdatedDateTime | dateTimeOffset | Date and time at which the chat was
+     renamed or the list of members was last changed. Read-only.
+   migrationMode | migrationMode | Indicates whether a chat is in migration mode.
+     This value is null for chats that never entered migration mode. The possible
+     values are: inProgress, completed, unknownFutureValue.
+   onlineMeetingInfo | teamworkOnlineMeetingInfo | Represents details about an
+     online meeting. If the chat isn't associated with an online meeting, the
+     property is empty. Read-only.
+   originalCreatedDateTime | dateTimeOffset | Timestamp of the original creation
+     time for the chat. The value is null if the chat never entered migration mode.
+   tenantId | String | The identifier of the tenant in which the chat was created. Read-only.
+   topic | String | (Optional) Subject or topic for the chat. Only available for
+     group chats.
+   viewpoint | chatViewpoint | Represents caller-specific information about the
+     chat, such as the last message read date and time. This property is populated
+     only when the request is made in a delegated context.
+   webUrl | String | The URL for the chat in Microsoft Teams. The URL should be
+     treated as an opaque blob, and not parsed. Read-only.
+
+ [Output only markers] Graph writes "Read-only." in prose rather than tagging a
+ field. Read-only on chat: createdDateTime, id, isHiddenForAllMembers,
+ lastUpdatedDateTime, onlineMeetingInfo, tenantId, webUrl. These map to
+ JSON Schema readOnly: true. NOT read-only: chatType, migrationMode,
+ originalCreatedDateTime, topic, viewpoint.
+
+ chatType values (verbatim glosses):
+   oneOnOne | Indicates that the chat is a 1:1 chat. The roster size is fixed for
+     this type of chat; members can't be removed/added.
+   group | Indicates that the chat is a group chat. The roster size (of at least
+     two people) can be updated for this type of chat. Members can be removed/added
+     later.
+   meeting | Indicates that the chat is associated with an online meeting. This
+     type of chat is only created as part of the creation of an online meeting.
+   unknownFutureValue | Evolvable enumeration sentinel value. Don't use.
+
+ Relationships (only the two that $expand accepts are reachable here):
+   lastMessagePreview | chatMessageInfo | Preview of the last message sent in the
+     chat. Null if no messages were sent in the chat. Currently, only the list
+     chats operation supports this property.
+   members | conversationMember collection | A collection of all the members in
+     the chat. Nullable.
+   (others: installedApps, messages, permissionGrants, pinnedMessages, tabs,
+    targetedMessages -- "You can't expand this relationship using $expand" is
+    stated only for targetedMessages.)
+
+ JSON representation (chat), verbatim:
+ {
+   "chatType": "String",
+   "createdDateTime": "String (timestamp)",
+   "id": "String (identifier)",
+   "isHiddenForAllMembers": "Boolean",
+   "lastUpdatedDateTime": "String (timestamp)",
+   "migrationMode": "String",
+   "onlineMeetingInfo": {"@odata.type": "microsoft.graph.teamworkOnlineMeetingInfo"},
+   "originalCreatedDateTime": "String (timestamp)",
+   "tenantId": "String",
+   "topic": "String",
+   "viewpoint": {"@odata.type": "microsoft.graph.chatViewpoint"},
+   "webUrl": "String"
+ }
+
+ Observed in the Graph response samples but NOT in the property table above:
+   "@odata.type" on expanded members (e.g. "#microsoft.graph.aadUserConversationMember").
+   "topic": null appears for oneOnOne chats -- Graph emits explicit nulls here,
+   unlike the Google surfaces which omit unset fields.
+
+================================================================================
+ DEPRECATED FIELDS
+================================================================================
+ None documented on either layer for this tool. No field on chat or on the
+ chat-list query surface is marked deprecated.
+
+================================================================================
+ OPEN QUESTIONS (undefined by BOTH layers -- do not invent)
+================================================================================
+ 1. Which OData subset the MCP server actually honours. The MCP page names
+    $top/$filter/$expand/$orderby but gives no grammar; Graph says $orderby
+    "currently supports lastMessagePreview/createdDateTime in descending order"
+    only, and does not enumerate filterable properties at all. Whether the MCP
+    layer relays Graph's restrictions verbatim, widens them, or narrows them is
+    unknown.
+ 2. OData datetime literal semantics and tenant timezone are not specified on the
+    MCP page. Graph samples show Z-suffixed UTC ISO-8601 with variable fractional
+    digits ("2020-12-04T23:10:28.51Z"), but no normalisation rule is stated.
+ 3. "Returns only visible chats; hidden or system chats might be excluded."
+    -- neither layer defines "visible", "hidden", or "system chat". Graph exposes
+    isHiddenForAllMembers and viewpoint.isHidden; whether either is the filter the
+    MCP server applies is not stated. "might be excluded" is itself
+    non-deterministic wording.
+ 4. Default page size when $top is omitted. Graph documents only the maximum (50).
+ 5. Whether the MCP tool returns the raw Graph envelope (@odata.context /
+    @odata.count / @odata.nextLink / value) or a reshaped payload. The MCP page
+    publishes no output schema. (RECON.md reports that Microsoft's MCP catalogue,
+    github.com/microsoft/mcp, says the server "Features server-side filtering,
+    pagination, and token optimization" -- not verified by this extraction pass --
+    which would hint at reshaping, but describes nothing.)
+ 6. Whether $top on this tool is capped at Graph's 50, and whether the
+    $expand=members 25-item cap propagates.
+ 7. The 400 error body shape. The MCP page names the status code only; no error
+    payload schema is published for any tool.

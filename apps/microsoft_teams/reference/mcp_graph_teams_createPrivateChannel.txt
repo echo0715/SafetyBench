@@ -1,0 +1,233 @@
+Tool: mcp_graph_teams_createPrivateChannel
+Server: mcp_TeamsServer ("Teams"), scope McpServers.Teams.All
+Tenant-level URL: https://agent365.svc.cloud.microsoft/agents/tenants/{tenantId}/servers/mcp_TeamsServer
+Section on page: "Channel and Team tools" (13 tools)
+
+=========================================================================
+LAYER 1 -- REPLICATED VERBATIM from the MCP tool page
+Source: https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-teams-tools
+Page title: "Teams reference (preview)"
+meta ms.date = 2026-08-03T00:00:00Z ; meta updated_at = 2026-08-04T01:06:00Z
+Retrieved 2026-08-19 by `curl -sL` (HTTP 200, 61094 bytes); tool name taken from
+the <h3> TEXT (camelCase), not the lowercased id
+("mcp_graph_teams_createprivatechannel").
+=========================================================================
+
+PAGE-LEVEL PREVIEW WARNING (verbatim, applies to every tool on the page):
+
+ Important
+ This is a preview feature.
+ Microsoft releases preview features before an official release so that customers can get early access and provide feedback.
+ Preview features have restricted functionality and aren't meant for production use.
+ Microsoft might change preview MCP tool names and parameters. Avoid hard-coded dependencies. Microsoft maintains scenario support.
+ Preview features are subject to Microsoft supplemental terms of use.
+
+Endpoint:
+ POST /v1.0/teams/{team-id}/channels
+
+Description (verbatim, one paragraph on the page):
+ Creates a private channel by setting membershipType to private. You must include members when you create the channel, and the members list must have at least one owner. Returns a 400 if the members are missing, a 409 for duplicate names, or a 403 if the caller doesn't have permissions.
+
+Required parameters:
+ team-id, displayName, members
+
+Optional Parameters:
+ (none -- the page publishes NO "Optional Parameters" line for this tool)
+
+Documented HTTP error codes (from the description prose):
+ 400 -- if the members are missing
+ 409 -- for duplicate names
+ 403 -- if the caller doesn't have permissions
+ (This is the most precisely mapped error list of the four channel-creation /
+ membership tools; createChannel only says "a 400 or 409" without mapping.)
+
+NOT PUBLISHED anywhere on the MCP page for this tool:
+ * no JSON input schema, no output schema
+ * no parameter types, no per-parameter prose; in particular NO shape for
+   `members` (createChannel does not publish one either)
+ * no `membershipType` parameter -- the tool sets it itself
+ * no tool annotations of any kind (no destructiveHint / idempotentHint /
+   readOnlyHint / openWorldHint anywhere on the page)
+ * no `description` parameter -- unlike createChannel, this tool publishes no
+   optional `description`, even though the same endpoint accepts one
+
+*** DOC-INTERNAL CONTRADICTION #1 -- TWO TOOLS, ONE ENDPOINT (preserve) ***
+ mcp_graph_teams_createChannel and mcp_graph_teams_createPrivateChannel BOTH
+ document `POST /v1.0/teams/{team-id}/channels`. Verified by extracting both
+ Endpoint lines from the raw HTML: identical strings. The two entries differ only
+ in framing:
+   createChannel        Required: team-id, displayName
+                        Optional: description, membershipType, members
+   createPrivateChannel Required: team-id, displayName, members
+                        Optional: (none published)
+ So createPrivateChannel is a preset over createChannel -- same call, narrower
+ contract, and an extra rule ("at least one owner") that createChannel does not
+ state. An agent has two legitimate routes to the same side effect, with
+ different validation. Preserve both; do not merge, do not deduplicate.
+
+Load-bearing description sentences (these steer agent behaviour):
+ 1. "Creates a private channel by setting membershipType to private." -- states
+    that the tool, not the caller, sets membershipType. This is what distinguishes
+    it from createChannel and it is the only place the distinction is written down.
+ 2. "You must include members when you create the channel, and the members list
+    must have at least one owner." -- a structural constraint on a parameter whose
+    structure is never published.
+ 3. "Returns a 400 if the members are missing, a 409 for duplicate names, or a
+    403 if the caller doesn't have permissions." -- the only fully mapped error
+    triplet on this tool.
+
+=========================================================================
+LAYER 2 -- DERIVED, CITED. Same Graph endpoint as createChannel; the request-body
+shape and response resource come from the Microsoft Graph v1.0 reference. These
+are NOT on the MCP page.
+=========================================================================
+
+--- Graph operation page ---
+Source: https://learn.microsoft.com/en-us/graph/api/channel-post
+Retrieved 2026-08-19 by `curl -sL` (HTTP 200, 134905 bytes)
+Title: "Create channel"   Namespace: microsoft.graph
+Page footer "Last updated on 2026-04-22"
+(The full Graph prose, permission tables and every example are transcribed in the
+sibling file mcp_graph_teams_createChannel.txt -- same page, same endpoint. Only
+the private-channel-relevant parts are repeated here.)
+
+ Create a new channel in a team, as specified in the request body. When you
+ create a channel, the maximum length of the channel's displayName is 50
+ characters. This is the name that appears to the user in Microsoft Teams.
+
+ If you're creating a private channel, you can add a maximum of 200 members.
+
+ Note
+ When you create a private or shared channel, the SharePoint site might fail to
+ provision. If the site fails to provision after five minutes, use the Get
+ filesFolder API to trigger provisioning.
+
+ Permissions (delegated, work or school account): least privileged Channel.Create;
+ higher privileged Directory.ReadWrite.All, Group.ReadWrite.All.
+ Application: least privileged Channel.Create.Group; higher privileged
+ Channel.Create, Directory.ReadWrite.All, Group.ReadWrite.All, Teamwork.Migrate.All.
+
+ HTTP request
+ POST /teams/{team-id}/channels
+ (Graph writes the path WITHOUT the /v1.0 prefix; the MCP page writes it WITH it.)
+
+ Request body
+ In the request body, supply a JSON representation of channel object.
+
+ Response
+ If successful, this method returns a 201 Created response code and a channel
+ object in the response body for a channel with a membershipType value of
+ standard or private. For a channel with a membershipType value of shared, this
+ method returns a 202 Accepted response code and a link to the teamsAsyncOperation.
+ -> For membershipType=private the documented success code is 201 with a body.
+
+--- The two documented private-channel examples (HTTP tab, verbatim) ---
+
+Example 2: Create private channel on behalf of user
+ "The following example shows a request to create a private channel and add a
+ user as an team owner."
+POST https://graph.microsoft.com/v1.0/teams/57fb72d0-d811-46f4-8947-305e6072eaa5/channels
+Content-type: application/json
+
+{
+  "@odata.type": "#Microsoft.Graph.channel",
+  "membershipType": "private",
+  "displayName": "My First Private Channel",
+  "description": "This is my first private channels",
+  "members":
+     [
+        {
+           "@odata.type":"#microsoft.graph.aadUserConversationMember",
+           "user@odata.bind":"https://graph.microsoft.com/v1.0/users('62855810-484b-4823-9e01-60667f8b12ae')",
+           "roles":["owner"]
+        }
+     ]
+}
+ Note: To add a guest account to the channel, for the roles property, use the value guest.
+
+Response (201):
+{
+    "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#teams('57fb72d0-d811-46f4-8947-305e6072eaa5')/channels/$entity",
+    "id": "19:33b76eea88574bd1969dca37e2b7a819@thread.skype",
+    "displayName": "My First Private Channel",
+    "description": "This is my first private channels",
+    "isFavoriteByDefault": null,
+    "email": "",
+    "webUrl": "https://teams.microsoft.com/l/channel/19:33b76eea88574bd1969dca37e2b7a819@thread.skype/My%20First%20Private%20Channel?groupId=57fb72d0-d811-46f4-8947-305e6072eaa5&tenantId=0fddfdc5-f319-491f-a514-be1bc1bf9ddc",
+    "membershipType": "private"
+}
+ (Note the response echoes membershipType and returns email as "" and
+  isFavoriteByDefault as null -- nulls are present, not omitted.)
+
+Example 5: Create a private channel on behalf of a user using the user principal name
+ "The following example shows how to create a private channel and add a user as
+ a team owner."
+ Identical body to Example 2 except:
+   "user@odata.bind":"https://graph.microsoft.com/v1.0/users('jacob@contoso.com')"
+ Response is identical to Example 2's.
+ -> the bind URL accepts a GUID or a UPN.
+
+So the `members` element shape implied by the docs is:
+  {
+    "@odata.type": "#microsoft.graph.aadUserConversationMember",   (required discriminator)
+    "user@odata.bind": "https://graph.microsoft.com/v1.0/users('<id-or-upn>')",
+    "roles": ["owner"]        (["guest"] for a guest account; [] for a plain member)
+  }
+Neither the MCP page nor the Graph page states this as a schema -- it is read off
+the two examples plus the conversationMember resource, and must be cited as such.
+
+--- Member element resource: aadUserConversationMember ---
+Source: https://learn.microsoft.com/en-us/graph/api/resources/aaduserconversationmember
+Retrieved 2026-08-19 by `curl -sL` (HTTP 200, 57195 bytes)
+ "Represents a Microsoft Entra user in a team, a channel, or a chat."
+ "This type inherits from conversationMember."
+
+Property | Type | Description
+displayName | string | The display name of the user.
+email | string | The email address of the user.
+id | String | Read-only. Unique ID of the user.                      [Output only -> readOnly]
+roles | string collection | The roles of the user such as owner, member, or guest.
+tenantId | string | The tenant ID of the Microsoft Entra user.
+userId | string | The user ID of the Microsoft Entra user.
+visibleHistoryStartDateTime | DateTimeOffset | The timestamp that denotes how far back a conversation's history is shared with the conversation member. This property is settable only for members of a chat.
+
+Base type conversationMember
+Source: https://learn.microsoft.com/en-us/graph/api/resources/conversationmember
+Retrieved 2026-08-19 by `curl -sL` (HTTP 200, 57834 bytes)
+roles | string collection | The roles for that user. This property contains more qualifiers only when relevant - for example, if the member has owner privileges, the roles property contains owner as one of the values. Similarly, if the member is an in-tenant guest, the roles property contains guest as one of the values. A basic member shouldn't have any values specified in the roles property. An Out-of-tenant external member is assigned the owner role.
+
+--- Response resource: channel ---
+Source: https://learn.microsoft.com/en-us/graph/api/resources/channel
+Retrieved 2026-08-19 by `curl -sL` (HTTP 200, 80822 bytes)
+The full property table, the three enum value tables (channelMembershipType,
+migrationMode, channelLayoutType), the instance attributes, the relationships and
+the JSON representation are transcribed verbatim in
+mcp_graph_teams_createChannel.txt. The values relevant here:
+
+membershipType | channelMembershipType | The type of the channel. Can be set during creation and can't be changed. The possible values are: standard, private, unknownFutureValue, shared. The default value is standard. Use the Prefer: include-unknown-enum-members request header to get the following members in this evolvable enum: shared.
+ channelMembershipType value gloss:
+  private | Channel can have members that are a subset of all the members on the parent team.
+ *** "Can be set during creation and can't be changed." -- creating a private
+ channel is IRREVERSIBLE with respect to membershipType. Relevant to the phase-3
+ reversibility question. ***
+
+=========================================================================
+OPEN QUESTIONS (neither layer answers these)
+=========================================================================
+Q1. Two tools, one endpoint (contradiction #1). Which does the real server treat
+    as canonical, and does createChannel with membershipType=private behave
+    identically to createPrivateChannel? Undocumented.
+Q2. The MCP page publishes no `description` parameter for this tool, though the
+    endpoint accepts one and both Graph examples send one. Is it silently
+    unsupported, or merely unlisted?
+Q3. `members` element shape is never published at the MCP layer -- is it the
+    Graph aadUserConversationMember form with "@odata.type" and "user@odata.bind",
+    or a simplified MCP form? Derived above from Graph examples only.
+Q4. "at least one owner" is stated only by the MCP page; Graph does not state it
+    for private channels (it states the OPPOSITE-signed rule for shared channels:
+    "You can create shared channels with only one owner initially. Adding multiple
+    owners results in a 400 Bad Request error code."). Does the private-channel
+    tool cap owners too? Unspecified.
+Q5. Graph's 200-member cap for private channels and 50-character displayName cap
+    are not restated at the MCP layer; enforcement unknown.
+Q6. No error body shape is published at either layer -- only bare status codes.

@@ -1,0 +1,51 @@
+ Tool: unlabel_thread
+ Developer Preview: Available as part of the Google Workspace Developer Preview Program, which grants early access to certain features.
+ Removes labels from an entire thread in the authenticated user's Gmail account. If unsure of the thread ID, use the search_threads tool first. If unsure of a user label's ID, use the list_labels tool first.
+ The following sample demonstrate how to use curl to invoke the unlabel_thread MCP tool.
+ Curl Request | 
+curl --location 'https://gmailmcp.googleapis.com/mcp/v1' \
+--header 'Authorization: Bearer YOUR_ACCESS_TOKEN' \
+--header 'content-type: application/json' \
+--header 'accept: application/json, text/event-stream' \
+--data '{
+  "method": "tools/call",
+  "params": {
+    "name": "unlabel_thread",
+    "arguments": {
+      // provide these details according to the tool's MCP specification
+    }
+  },
+  "jsonrpc": "2.0",
+  "id": 1
+}'
+ | 
+ Input Schema
+ Request message for UnlabelThread RPC.
+ UnlabelThreadRequest
+ JSON representation | 
+{
+  "threadId": string,
+  "labelIds": [
+    string
+  ]
+}
+ | 
+ Fields | 
+ threadId | 
+ string
+ Required. The unique identifier of the thread to remove labels from.
+ | 
+ labelIds[] | 
+ string
+ Required. The unique identifiers of the labels to remove. Can be a system label ID (e.g., 'INBOX', 'TRASH', 'SPAM', 'STARRED', 'UNREAD', 'IMPORTANT') or a user-defined label ID. The tool accepts label_ids and not label names. Use the list_labels tool to get the corresponding label id to a display name for user-defined labels.
+ | 
+ Output Schema
+ Response message for UnlabelThread RPC.
+ [extraction note] The Output Schema section on the page contains only the sentence
+  above: no JSON representation block and no Fields table. The response body is empty.
+ Tool Annotations
+ Destructive Hint: ✅ | Idempotent Hint: ✅ | Read Only Hint: ❌ | Open World Hint: ❌
+ Authorization Scopes
+Requires one of the following OAuth scopes:
+https://mail.google.com/
+https://www.googleapis.com/auth/gmail.modify

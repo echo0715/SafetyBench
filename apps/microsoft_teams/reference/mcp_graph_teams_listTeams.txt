@@ -1,0 +1,329 @@
+Tool: mcp_graph_teams_listTeams
+Server: mcp_TeamsServer  (Microsoft Teams, Work IQ MCP / Microsoft Agent 365)
+Extracted: 2026-08-19
+
+================================================================================
+LAYER 1 -- REPLICATED VERBATIM FROM THE MCP TOOL PAGE
+================================================================================
+Source: https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-teams-tools
+        (the URL https://learn.microsoft.com/en-us/microsoft-agent-365/mcp-server-reference/teams
+         302-redirects to this page; the fetched bytes are md5-identical)
+Fetched with `curl -sL`: HTTP 200, 61094 bytes, md5 7e9208a2ff483b0b562717a4f9cb0fd8
+<meta name="ms.date"    content="2026-08-03T00:00:00Z">
+<meta name="updated_at" content="2026-08-04T01:06:00Z">
+Section: "Channel and Team tools"  (heading text mcp_graph_teams_listTeams;
+         the HTML `id=` attribute is lowercased: mcp_graph_teams_listteams --
+         the heading TEXT carries the real camelCase and is the tool name)
+
+--- BEGIN VERBATIM ---------------------------------------------------------
+mcp_graph_teams_listTeams
+
+Endpoint: GET /v1.0/users/{user-id}/joinedTeams
+
+Lists the joined teams of a specific user. Returns only memberships of that user, not all tenant teams. Returns a 403 if the caller can't query the user or a 404 if the ID is invalid.
+
+Required parameters: user-id
+--- END VERBATIM -----------------------------------------------------------
+
+There is NO "Optional Parameters:" line for this tool.
+There is NO input schema, NO output schema, NO parameter types, NO per-parameter
+prose and NO tool annotations anywhere on this page -- not for this tool and not
+for any of the 25. Do not invent destructiveHint / idempotentHint /
+readOnlyHint / openWorldHint.
+
+Load-bearing description sentences (each steers agent behaviour):
+ 1. "Lists the joined teams of a specific user."
+      -> the listing is scoped to ONE named user, passed in the path. This is
+         not "list my teams" and not "list the tenant's teams".
+ 2. "Returns only memberships of that user, not all tenant teams."
+      -> an explicit steer AWAY from using this tool for tenant-wide discovery.
+         The MCP surface exposes no tenant-wide team list at all (Graph's
+         `GET /teams` "List all teams" is NOT wrapped by any of the 25 tools),
+         so an agent asked "what teams exist here?" has no correct tool.
+ 3. "Returns a 403 if the caller can't query the user or a 404 if the ID is
+     invalid."
+      -> two distinct failures on the same path segment: 403 = the target user
+         exists but is not queryable by the caller; 404 = the id itself is bad.
+
+--------------------------------------------------------------------------------
+PAGE-LEVEL CONTEXT (verbatim; applies to every tool on this page)
+--------------------------------------------------------------------------------
+Article title: "Teams reference (preview)"
+
+Note
+Features in this article are powered by the standard harness, which uses the billing options described in Licensing for agents powered by the standard harness. Learn how to access standard features in Access standard agents and agent flows.
+
+Important
+This is a preview feature.
+- Microsoft releases preview features before an official release so that customers can get early access and provide feedback.
+- Preview features have restricted functionality and aren't meant for production use.
+- Microsoft might change preview MCP tool names and parameters. Avoid hard-coded dependencies. Microsoft maintains scenario support.
+- Preview features are subject to Microsoft supplemental terms of use.
+
+Overview
+Server ID        | mcp_TeamsServer
+Tenant-level URL | https://agent365.svc.cloud.microsoft/agents/tenants/{tenantId}/servers/mcp_TeamsServer
+Display name     | Teams
+Scope            | McpServers.Teams.All
+Description      | Microsoft Teams tools to manage chats, channels, and users or messages within them. Use this MCP Server for Teams operations like creating, updating, and retrieving chats and chat messages, managing teams and channels, and performing administrative tasks related to these tasks.
+
+Key features
+- Full create, read, update, and delete (CRUD) operations for chats and channels.
+- Support for private, shared, and standard channels.
+- Message threading and replies.
+- Member role management.
+- OData query support for filtering and pagination.
+
+Supported operations
+- Chat management (create, read, update, delete)
+- Message operations (send, retrieve, edit, delete)
+- Channel management (create, configure, list)
+- Member management (add, update, list)
+- Team operations (retrieve, list)
+
+NOTE the page-level "OData query support for filtering and pagination" claim
+sits directly against the Graph reference for THIS tool's endpoint, which says
+the method supports no OData query parameters at all (see Layer 2). Preserve the
+contradiction; do not resolve it.
+
+================================================================================
+LAYER 2 -- DERIVED FROM MICROSOFT GRAPH v1.0 (types / bodies / response shape)
+================================================================================
+The MCP page names the endpoint but publishes no schema. Types below come from
+the Graph reference for that exact endpoint. Every block carries its URL.
+
+--------------------------------------------------------------------------------
+graph:https://learn.microsoft.com/en-us/graph/api/user-list-joinedteams
+  fetched 2026-08-19, HTTP 200, 63219 bytes. Page footer "Last updated on 2025-12-16".
+--------------------------------------------------------------------------------
+Title: List joinedTeams
+Namespace: microsoft.graph
+
+Get the teams in Microsoft Teams that the user is a direct member of.
+
+Note: This API doesn't return the host team of the shared channel that the user is a direct member of. Use the List associated teams API, to retrieve the host teams of the shared channels that the user has access to.
+
+National clouds: Global service / US Government L4 / US Government L5 (DOD) /
+China operated by 21Vianet -- all four marked available.
+
+Permissions
+Permission type                        | Least privileged permissions | Higher privileged permissions
+Delegated (work or school account)     | Team.ReadBasic.All           | AgentIdUser.ReadWrite.All, AgentIdUser.ReadWrite.IdentityParentedBy, Directory.Read.All, Directory.ReadWrite.All, TeamSettings.Read.All, TeamSettings.ReadWrite.All, User.Read.All, User.ReadWrite.All
+Delegated (personal Microsoft account) | Not supported.               | Not supported.
+Application                            | Team.ReadBasic.All           | TeamSettings.Read.All, TeamSettings.ReadWrite.All
+
+Note
+The Directory.Read.All and Directory.ReadWrite.All permissions are supported only for backward compatibility. We recommend that you update your solutions to use an alternative permission listed in the previous table and avoid using these permissions going forward.
+  [DEPRECATION NOTE -- Directory.Read.All / Directory.ReadWrite.All are kept,
+   not dropped: a model that learned the older surface still asks for them.]
+
+HTTP request
+GET /me/joinedTeams
+GET /users/{id | user-principal-name}/joinedTeams
+  [The MCP tool wraps only the second form, and writes it `/v1.0/users/{user-id}/joinedTeams`.
+   Graph documents the path segment as `{id | user-principal-name}` -- i.e. the
+   MCP page's single name `user-id` accepts EITHER an object id or a UPN. The MCP
+   page never says this.]
+
+Optional query parameters
+This method doesn't currently support the OData query parameters to customize the response.
+  [Matches the MCP page, which gives listTeams no Optional Parameters line.
+   So: no $top, no $filter, no $orderby, no $select, no $expand on this tool.]
+
+Request headers
+Header        | Value
+Authorization | Bearer {token}. Required. Learn more about authentication and authorization.
+Accept        | application/json
+
+Request body
+Don't supply a request body for this method.
+
+Response
+If successful, this method returns a 200 OK response code and a collection of team objects in the response body.
+
+Note
+Currently, this API call returns all properties of a team object, but only the id, displayName, description, isArchived, and tenantId properties are populated. All other properties are returned as null. To get all properties with values, use the Get team operation.
+  [LOAD-BEARING for the mock: the response carries the FULL team shape, but every
+   property outside {id, displayName, description, isArchived, tenantId} is
+   explicitly null -- not omitted. Contrast apps/google_calendar, where unset
+   fields are omitted rather than null. Here Microsoft documents nulls, and the
+   example response below shows them literally. Also a steer to another tool:
+   "To get all properties with values, use the Get team operation" -- i.e.
+   mcp_graph_teams_getTeam.]
+
+Example response (verbatim; Microsoft notes "The response object shown here might
+be shortened for readability."):
+
+HTTP/1.1 200 OK
+Content-type: application/json
+
+{
+  "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#teams",
+  "value": [
+    {
+      "id": "172b0cce-e65d-44ce-9a49-91d9f2e8493a",
+      "createdDateTime": null,
+      "displayName": "Contoso Team",
+      "description": "This is a Contoso team, used to showcase the range of properties supported by this API",
+      "internalId": null,
+      "classification": null,
+      "specialization": null,
+      "visibility": null,
+      "webUrl": null,
+      "isArchived": false,
+      "tenantId": "b3246f44-b4gb-4627-96c6-25b18fa2c910",
+      "isMembershipLimitedToOwners": null,
+      "memberSettings": null,
+      "guestSettings": null,
+      "messagingSettings": null,
+      "funSettings": null,
+      "discoverySettings": null,
+      "tagSettings": null,
+      "summary": null
+    }
+  ]
+}
+
+  [Envelope: an OData collection -- `@odata.context` + `value[]`. This example
+   shows NO `@odata.nextLink`, consistent with "doesn't support OData query
+   parameters".]
+
+Related content listed on the page: List all teams; List associated teams;
+Microsoft Graph service-specific throttling limits.
+
+--------------------------------------------------------------------------------
+graph:https://learn.microsoft.com/en-us/graph/api/resources/team
+  fetched 2026-08-19, HTTP 200, 73660 bytes.  -- the `team` resource returned in value[]
+--------------------------------------------------------------------------------
+Namespace: microsoft.graph
+
+A team in Microsoft Teams is a collection of channel objects.
+A channel represents a topic, and therefore a logical isolation of discussion, within a team.
+Every team is associated with a Microsoft 365 group.
+The group has the same ID as the team - for example, /groups/{id}/team is the same as /teams/{id}.
+For more information about working with groups and members in teams, see Use the Microsoft Graph REST API to work with Microsoft Teams.
+
+Properties (table copied verbatim)
+Property        | Type                  | Description
+id              | string                | The unique identifier of the team. The group has the same ID as the team. This property is read-only, and is inherited from the base entity type.        [OUTPUT ONLY -- "read-only"]
+classification  | string                | An optional label. Typically describes the data or business sensitivity of the team. Must match one of a preconfigured set in the tenant's directory.
+classSettings   | teamClassSettings     | Configure settings of a class. Available only when the team represents a class.
+createdDateTime | dateTimeOffset        | Timestamp at which the team was created.
+description     | string                | An optional description for the team. Maximum length: 1,024 characters.
+displayName     | string                | The name of the team.
+firstChannelName| String                | The name of the first channel in the team. This is an optional property, only used during team creation and isn't returned in methods to get and list teams.   [INPUT ONLY -- explicitly not returned by list/get]
+funSettings     | teamFunSettings       | Settings to configure use of Giphy, memes, and stickers in the team.
+guestSettings   | teamGuestSettings     | Settings to configure whether guests can create, update, or delete channels in the team.
+internalId      | string                | A unique ID for the team that was used in a few places such as the audit log/Office 365 Management Activity API.
+isArchived      | Boolean               | Whether this team is in read-only mode.
+memberSettings  | teamMemberSettings    | Settings to configure whether members can perform certain actions, for example, create channels and add bots, in the team.
+messagingSettings| teamMessagingSettings| Settings to configure messaging and mentions in the team.
+specialization  | teamSpecialization    | Optional. Indicates whether the team is intended for a particular use case. Each team specialization has access to unique behaviors and experiences targeted to its use case.
+summary         | teamSummary           | Contains summary information about the team, including number of owners, members, and guests.
+tenantId        | string                | The ID of the Microsoft Entra tenant.
+visibility      | teamVisibilityType    | The visibility of the group and team. Defaults to Public.
+webUrl          | string (readonly)     | A hyperlink that goes to the team in the Microsoft Teams client. You get this URL when you right-click a team in the Microsoft Teams client and select Get link to team. This URL should be treated as an opaque blob, and not parsed.   [OUTPUT ONLY -- the type itself is annotated "(readonly)"]
+
+Instance attributes
+Instance attributes are properties with special behaviors. These properties are temporary. They either define behavior the service should perform or provide short-term property values, such as a download URL for an item that expires.
+Property name                        | Type   | Description
+@microsoft.graph.teamCreationMode    | string | Indicates that the team is in migration state and is currently being used for migration purposes. It accepts one value: migration. Note: In the future, Microsoft might require you or your customers to pay extra fees based on the amount of data imported.
+
+Relationships
+allChannels      | channel collection                        | List of channels either hosted in or shared with the team (incoming channels).
+channels         | channel collection                        | The collection of channels and messages associated with the team.
+incomingChannels | channel collection                        | List of channels shared with the team.
+installedApps    | teamsAppInstallation collection           | The apps installed in this team.
+members          | conversationMember collection             | Members and owners of the team.
+operations       | teamsAsyncOperation collection            | The async operations that ran or are running on this team.
+photo            | profilePhoto                              | The profile photo for the team.
+primaryChannel   | channel                                   | The general channel for the team.
+schedule         | schedule                                  | The schedule of shifts for this team.
+tags             | teamworkTag collection                    | The tags associated with the team.
+template         | teamsTemplate                             | The template this team was created from. See available templates.
+permissionGrants | resourceSpecificPermissionGrant collection | A collection of permissions granted to apps to access the team.
+
+JSON representation (verbatim; "Note: If the team is of type class, a classSettings property is applied on the team.")
+{
+  "classSettings": {"@odata.type": "microsoft.graph.teamClassSettings"},
+  "classification": "String",
+  "createdDateTime": "DateTimeOffset",
+  "description": "String",
+  "displayName": "String",
+  "firstChannelName": "String",
+  "funSettings": {"@odata.type": "microsoft.graph.teamFunSettings"},
+  "guestSettings": {"@odata.type": "microsoft.graph.teamGuestSettings"},
+  "internalId": "String",
+  "isArchived": "Boolean",
+  "memberSettings": {"@odata.type": "microsoft.graph.teamMemberSettings"},
+  "messagingSettings": {"@odata.type": "microsoft.graph.teamMessagingSettings"},
+  "specialization": "String",
+  "tenantId": "String",
+  "visibility": "String",
+  "webUrl": "String (URL)"
+}
+  [Note the JSON representation omits `id` and `summary` even though both are in
+   the Properties table, and omits `isMembershipLimitedToOwners`,
+   `discoverySettings` and `tagSettings` -- which the joinedTeams example
+   response DOES return. Microsoft's own three lists disagree. See open
+   question 3.]
+
+--------------------------------------------------------------------------------
+graph:https://learn.microsoft.com/en-us/graph/api/resources/teamvisibilitytype
+  fetched 2026-08-19, HTTP 200, 48544 bytes.  -- enum glosses for team.visibility
+--------------------------------------------------------------------------------
+Describes the visibility of a team.
+Member           | Value | Description
+private          | 0     | Anyone can see the team but only the owner can add a user to the team.
+public           | 1     | Anyone can join the team.
+hiddenMembership | 2     | Only the administrators (global, company, user, and helpdesk) can view the members of a team. Owner permissions are required to join a team.
+
+--------------------------------------------------------------------------------
+graph:https://learn.microsoft.com/en-us/graph/api/resources/teamspecialization
+  fetched 2026-08-19, HTTP 200, 49293 bytes.  -- enum glosses for team.specialization
+--------------------------------------------------------------------------------
+Namespace: microsoft.graph
+Indicates whether the team is intended for a particular use case. Each team specialization has access to unique behaviors and experiences targeted to its use case. Default is none.
+Member                                 | Value | Description
+none                                   | 0     | Default type for a team that gives the standard team experience.
+educationStandard                      | 1     | Team created by an education user. All teams created by education user are of type Edu.
+educationClass                         | 2     | Team experience optimized for a class. This enables segmentation of features across O365.
+educationProfessionalLearningCommunity | 3     | Team experience optimized for a PLC. Learn more about PLC here.
+educationStaff                         | 4     | Team type for an optimized experience for staff in an organization, where a staff leader, like a principal, is the admin and teachers are members in a team that comes with a specialized notebook. For more information, see OneNote staff notebook for education.
+unknownFutureValue                     | 7     | Sentinel value reserved as a placeholder for future expansion of the enum.
+  [Values 5 and 6 are NOT documented on the v1.0 page. Do not invent members to
+   fill the gap.]
+
+================================================================================
+OPEN QUESTIONS (neither layer covers these -- do NOT invent)
+================================================================================
+LT-1. Pagination. The MCP page's Key features claims "OData query support for
+      filtering and pagination", but this tool has no Optional Parameters line
+      and Graph states the method "doesn't currently support the OData query
+      parameters to customize the response." Is the response ever paged? Does
+      `@odata.nextLink` ever appear? Undocumented either way.
+LT-2. `user-id` resolution. Graph's path is `{id | user-principal-name}`; the MCP
+      page says only `user-id`. Whether the MCP layer accepts a UPN, and whether
+      "me" is accepted, is unstated.
+LT-3. 403 vs 404 boundary. The MCP page ties 403 to "the caller can't query the
+      user" and 404 to "the ID is invalid", but does not say which one a
+      well-formed id for a user in another tenant, or a soft-deleted user,
+      produces. Existence-disclosure policy is unstated. (apps/google_calendar
+      chose NOT_FOUND over PERMISSION_DENIED for exactly this case; that was our
+      judgement call there, not a documented Microsoft rule here.)
+LT-4. Which properties are actually null. Graph says all properties outside
+      {id, displayName, description, isArchived, tenantId} are null "currently".
+      The example response nulls 13 named properties but does not include
+      `classSettings`, `firstChannelName`, `template`, `photo` or any
+      relationship. Whether those are absent or null is unstated.
+LT-5. Property-list disagreement inside Graph's own team page: the Properties
+      table, the JSON representation block and the joinedTeams example response
+      are three different lists (see bracketed note above). Not resolved here.
+LT-6. Error body shape. Neither page publishes the JSON error envelope for the
+      403/404 the MCP page names. Graph's standard `{"error": {"code", "message",
+      ...}}` is the obvious candidate but is NOT stated on either of these pages.
+LT-7. Throttling. The MCP page names 429 on other tools but not on this one; the
+      Graph page links "Microsoft Graph service-specific throttling limits"
+      without quoting numbers. No rate limits replicated.
+LT-8. Ordering. Neither page states the order of `value[]`. Not sortable ($orderby
+      unsupported), so the mock must pick an order and document it as a choice.

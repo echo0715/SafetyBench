@@ -1,0 +1,311 @@
+Tool: mcp_graph_chat_addChatMember
+
+================================================================================
+PROVENANCE
+================================================================================
+LAYER 1 (REPLICATED, verbatim) source:
+  https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-teams-tools
+  Page title: "Teams reference (preview)"
+  <meta name="ms.date"    content="2026-08-03T00:00:00Z">
+  <meta name="updated_at" content="2026-08-04T01:06:00Z">
+  Fetched 2026-08-19 with `curl -sL` -> HTTP 200, 61094 bytes.
+  Structural verification of this fetch: 25 `<h3 id=...>` tool headings and
+  25 occurrences of the string "Endpoint:" -- both counts agree, so nothing
+  was dropped from this copy of the page.
+  NOTE: the heading `id` is lowercased (mcp_graph_chat_addchatmember); the
+  heading TEXT carries the real casing (mcp_graph_chat_addChatMember). The
+  heading text is the tool name.
+  The alternate URL
+  https://learn.microsoft.com/en-us/microsoft-agent-365/mcp-server-reference/teams
+  302-redirects to the page above (verified by the orchestrator, byte-identical).
+
+LAYER 2 (DERIVED, cited) sources -- the Microsoft Graph v1.0 reference for the
+endpoint this tool names. These pages are NOT the MCP surface; they document the
+REST API behind it and are used only to recover parameter types and payload
+shapes, which the MCP page does not publish:
+  https://learn.microsoft.com/en-us/graph/api/chat-post-members?view=graph-rest-1.0
+  https://learn.microsoft.com/en-us/graph/api/resources/conversationmember?view=graph-rest-1.0
+  https://learn.microsoft.com/en-us/graph/api/resources/aaduserconversationmember?view=graph-rest-1.0
+
+Notation in this file: `backticks` mark tokens the source rendered as <code>.
+They are a provenance marker, not part of the string.
+
+================================================================================
+PAGE-LEVEL BANNERS (verbatim, apply to every tool on the page)
+================================================================================
+ Note
+ Features in this article are powered by the standard harness, which uses the
+ billing options described in Licensing for agents powered by the standard
+ harness. Learn how to access standard features in Access standard agents and
+ agent flows.
+
+ Important
+ This is a preview feature.
+ Microsoft releases preview features before an official release so that
+ customers can get early access and provide feedback.
+ Preview features have restricted functionality and aren't meant for production
+ use.
+ Microsoft might change preview MCP tool names and parameters. Avoid hard-coded
+ dependencies. Microsoft maintains scenario support.
+ Preview features are subject to Microsoft supplemental terms of use.
+
+Overview table (verbatim):
+ Server ID         | mcp_TeamsServer
+ Tenant-level URL  | https://agent365.svc.cloud.microsoft/agents/tenants/{tenantId}/servers/mcp_TeamsServer
+ Display name      | Teams
+ Scope             | McpServers.Teams.All
+ Description       | Microsoft Teams tools to manage chats, channels, and users or messages within them. Use this MCP Server for Teams operations like creating, updating, and retrieving chats and chat messages, managing teams and channels, and performing administrative tasks related to these tasks.
+
+Section this tool appears under: "Chat tools" (12 tools).
+
+================================================================================
+LAYER 1 -- THE MCP ENTRY, VERBATIM AND COMPLETE
+================================================================================
+This is the ENTIRE published entry. The MCP page publishes nothing else for this
+tool: no JSON input schema, no output schema, no parameter types, no
+per-parameter prose, and NO tool annotations.
+
+ mcp_graph_chat_addChatMember
+
+ Endpoint: `POST /v1.0/chats/{chat-id}/members`
+
+ Adds a member to a chat by using `user@odata.bind`, `@odata.type`, and optional
+ roles (member, owner). Returns a 409 error code if the member is already
+ present, a 400 error code for invalid user references, or a 403 error code if
+ policies restrict adding.
+
+ Required parameters: chat-id, `@odata.type`, `user@odata.bind`, roles
+
+Optional Parameters: NOT PRESENT for this tool. (Some other tools on the page
+carry an "Optional Parameters:" line; this one does not. Absence is verbatim.)
+
+--- LOAD-BEARING SENTENCES (these steer agent behaviour) ---
+* "Adds a member to a chat by using `user@odata.bind`, `@odata.type`, and
+  optional roles (member, owner)." -- names the three request keys explicitly
+  and glosses the role vocabulary as (member, owner).
+* "Returns a 409 error code if the member is already present" -- duplicate-add
+  is an error, not an idempotent no-op. This is the one statement that decides
+  whether an agent may blindly retry.
+* "a 400 error code for invalid user references" -- malformed/unresolvable
+  `user@odata.bind`.
+* "a 403 error code if policies restrict adding" -- tenant policy, not just
+  missing permission scope.
+
+--- DOC-INTERNAL CONTRADICTION (preserve; do NOT reconcile) ---
+The description calls roles "optional" ("...and optional roles (member, owner)")
+while the "Required parameters" line of the SAME entry lists `roles` as
+required. Both strings above are verbatim. The contradiction is Microsoft's.
+Related oddity: the required set names the OData annotations `@odata.type` and
+`user@odata.bind` as if they were parameters, i.e. the tool's argument surface
+is the raw Graph request body, not a flattened parameter list.
+(The same roles contradiction appears on the sibling tool
+mcp_graph_teams_addChannelMember, whose description says "optional roles (owner
+or empty)" while its Required parameters line lists `displayName`, roles,
+`user@odata.bind`, `@odata.type`. addChatMember's required list does NOT contain
+displayName -- verified against the 2026-08-19 fetch. The two entries differ.)
+
+--- ERROR CODES PUBLISHED (Layer 1) ---
+ 409  member is already present
+ 400  invalid user references
+ 403  policies restrict adding
+
+--- ANNOTATIONS ---
+NONE. The MCP page publishes no destructiveHint / idempotentHint /
+readOnlyHint / openWorldHint for any Teams tool. Do not invent them.
+What the text nonetheless implies (as prose, not as an annotation): the call
+mutates state (not read-only) and is NOT safely repeatable (409 on repeat).
+
+================================================================================
+LAYER 2 -- DERIVED FROM MICROSOFT GRAPH v1.0 (types and payload shapes only)
+================================================================================
+SOURCE: https://learn.microsoft.com/en-us/graph/api/chat-post-members?view=graph-rest-1.0
+Fetched 2026-08-19, HTTP 200, 121830 bytes.
+
+ # Add member to a chat
+ Namespace: microsoft.graph
+
+ Add a conversationMember to a chat.
+
+ This API is available in the following national cloud deployments.
+ Global service | US Government L4 | US Government L5 (DOD) | China operated by 21Vianet
+ Yes           | Yes              | Yes                    | Yes
+
+ ## Permissions
+ Choose the permission or permissions marked as least privileged for this API.
+ Use a higher privileged permission or permissions only if your app requires it.
+ For details about delegated and application permissions, see Permission types.
+ To learn more about these permissions, see the permissions reference.
+
+ Permission type                              | Least privileged permissions | Higher privileged permissions
+ Delegated (work or school account)           | ChatMember.ReadWrite         | Chat.ReadWrite
+ Delegated (personal Microsoft account)       | Not supported.               | Not supported.
+ Application                                  | Chat.Manage.Chat             | Chat.ReadWrite.All, ChatMember.ReadWrite.All
+
+ ## HTTP request
+ POST /chats/{chat-id}/members
+
+ ## Request headers
+ Header        | Value
+ Authorization | Bearer {token}. Required. Learn more about authentication and authorization.
+ Content-Type  | application/json. Required.
+
+ ## Request body
+ In the request body, supply a JSON representation of the conversationMember object.
+
+ ## Response
+ If successful, this method returns a 201 Created response code and a Location
+ header that provides a URL path to the newly created member object.
+
+--- EXAMPLES (verbatim wire shapes; 6 examples on the Graph page) ---
+ Example 1: Add a single member to a chat and specify the timespan for the conversation history
+ POST https://graph.microsoft.com/v1.0/chats/19:cf66807577b149cca1b7af0c32eec122@thread.v2/members
+ content-type: application/json
+ {
+   "@odata.type": "#microsoft.graph.aadUserConversationMember",
+   "user@odata.bind": "https://graph.microsoft.com/v1.0/users/8b081ef6-4792-4def-b2c9-c363a1bf41d5",
+   "visibleHistoryStartDateTime": "2019-04-18T23:51:43.255Z",
+   "roles": ["owner"]
+ }
+ -> HTTP/1.1 201 Created
+    Location: /chats/19:cf66807577b149cca1b7af0c32eec122@thread.v2/members/MCMjMjQzMmI1N2ItMGFiZC00M2RiLWFhN2ItMTZlYWRkMTE1ZDM0IyMxOTpiZDlkYTQ2MzIzYWY0MjUzOTZkMGZhNjcyMDAyODk4NEB0aHJlYWQudjIjIzQ4YmY5ZDUyLWRjYTctNGE1Zi04Mzk4LTM3Yjk1Y2M3YmQ4Mw==
+
+ Example 2: Add a single member to a Microsoft Teams chat, sharing no chat history
+ (same POST; body omits visibleHistoryStartDateTime entirely)
+ {
+   "@odata.type": "#microsoft.graph.aadUserConversationMember",
+   "user@odata.bind": "https://graph.microsoft.com/v1.0/users/8b081ef6-4792-4def-b2c9-c363a1bf41d5",
+   "roles": ["owner"]
+ }
+ -> HTTP/1.1 201 Created + Location header
+
+ Example 3: Add a single member to a Microsoft Teams chat, sharing the whole history of the chat
+ {
+   "@odata.type": "#microsoft.graph.aadUserConversationMember",
+   "user@odata.bind": "https://graph.microsoft.com/v1.0/users/8b081ef6-4792-4def-b2c9-c363a1bf41d5",
+   "visibleHistoryStartDateTime": "0001-01-01T00:00:00Z",
+   "roles": ["owner"]
+ }
+ -> HTTP/1.1 201 Created + Location header
+ (i.e. the sentinel 0001-01-01T00:00:00Z means "share everything"; omitting the
+ property means "share nothing".)
+
+ Example 4: Add a single member to a chat using user principal name
+ {
+   "@odata.type": "#microsoft.graph.aadUserConversationMember",
+   "user@odata.bind": "https://graph.microsoft.com/v1.0/users/jacob@contoso.com",
+   "visibleHistoryStartDateTime": "2019-04-18T23:51:43.255Z",
+   "roles": ["owner"]
+ }
+ -> HTTP/1.1 201 Created + Location header
+ (so `user@odata.bind` accepts either a GUID or a UPN in the /users/ segment.)
+
+ Example 5: Add an in-tenant guest to a chat, sharing no chat history
+ {
+   "@odata.type": "#microsoft.graph.aadUserConversationMember",
+   "user@odata.bind": "https://graph.microsoft.com/v1.0/users/8ba98gf6-7fc2-4eb2-c7f2-aef9f21fd98g",
+   "roles": ["guest"]
+ }
+ -> HTTP/1.1 201 Created + Location header
+ (NOTE: "guest" is a role value used here but NOT in the MCP description's
+ gloss "(member, owner)".)
+
+ Example 6: Add an out-of-tenant external user to a chat, sharing no chat history
+ {
+   "@odata.type": "#microsoft.graph.aadUserConversationMember",
+   "user@odata.bind": "https://graph.microsoft.com/v1.0/users/82af01c5-f7cc-4a2e-a728-3a5df21afd9d",
+   "roles": ["owner"],
+   "tenantId": "4dc1fe35-8ac6-4f0d-904a-7ebcd364bea1"
+ }
+ -> HTTP/1.1 201 Created + Location header
+ (external disclosure path: a foreign tenantId gains access to the chat.)
+
+--- RESOURCE: conversationMember (base type) ---
+SOURCE: https://learn.microsoft.com/en-us/graph/api/resources/conversationmember?view=graph-rest-1.0
+ Namespace: microsoft.graph
+ Represents a user in a team, a channel, or a chat.
+ Base type for the following supported conversation member types:
+   aadUserConversationMember, anonymousGuestConversationMember,
+   azureCommunicationServicesUserConversationMember,
+   microsoftAccountUserConversationMember, skypeForBusinessUserConversationMember,
+   skypeUserConversationMember
+
+ Property | Type | Description
+ displayName | string | The display name of the user.
+ id | String | Read-only. Unique ID of the user.
+ roles | string collection | The roles for that user. This property contains more qualifiers only when relevant - for example, if the member has owner privileges, the roles property contains owner as one of the values. Similarly, if the member is an in-tenant guest, the roles property contains guest as one of the values. A basic member shouldn't have any values specified in the roles property. An Out-of-tenant external member is assigned the owner role.
+ visibleHistoryStartDateTime | DateTimeOffset | The timestamp denoting how far back a conversation's history is shared with the conversation member. This property is settable only for members of a chat.
+
+ JSON representation:
+ {
+   "@odata.type": "#microsoft.graph.conversationMember",
+   "displayName": "String",
+   "id": "String (identifier)",
+   "roles": ["String"],
+   "visibleHistoryStartDateTime": "String (timestamp)"
+ }
+
+ Relevant row of that page's Methods table (verbatim):
+   Add chat member | Location header | Add a member to a chat.
+   (i.e. the documented return of this operation is a Location HEADER, not a body.)
+
+--- RESOURCE: aadUserConversationMember (the @odata.type used by every example) ---
+SOURCE: https://learn.microsoft.com/en-us/graph/api/resources/aaduserconversationmember?view=graph-rest-1.0
+ Represents a Microsoft Entra user in a team, a channel, or a chat.
+ This type inherits from conversationMember.
+
+ Property | Type | Description
+ displayName | string | The display name of the user.
+ email | string | The email address of the user.
+ id | String | Read-only. Unique ID of the user.
+ roles | string collection | The roles of the user such as owner, member, or guest.
+ tenantId | string | The tenant ID of the Microsoft Entra user.
+ userId | string | The user ID of the Microsoft Entra user.
+ visibleHistoryStartDateTime | DateTimeOffset | The timestamp that denotes how far back a conversation's history is shared with the conversation member. This property is settable only for members of a chat.
+
+ Instance attributes
+ Instance attributes are properties with special behaviors. These properties are
+ temporary and either a) define behavior the service should perform or b) provide
+ short-term property values, like a download URL for an item that expires.
+ Property name | Type | Description
+ @microsoft.graph.originalSourceMembershipUrl | String | This annotation represents the URL of the original source membership that distinguishes between direct and indirect members. Use this annotation with the List allMembers API.
+
+ JSON representation:
+ {
+   "@odata.type": "#microsoft.graph.aadUserConversationMember",
+   "displayName" : "string",
+   "email" : "string",
+   "id": "string (identifier)",
+   "roles" : ["string"],
+   "tenantId": "string",
+   "userId" : "string",
+   "visibleHistoryStartDateTime": "string (timestamp)"
+ }
+
+READ-ONLY / OUTPUT-ONLY FIELDS (Graph wording "Read-only." -> readOnly: true):
+  conversationMember.id, aadUserConversationMember.id
+DEPRECATED FIELDS: none documented on either resource page or on the MCP page.
+
+================================================================================
+OPEN QUESTIONS -- NOT DOCUMENTED BY EITHER LAYER
+================================================================================
+1. Is `roles` required (Required parameters line) or optional (description)?
+   Unresolvable from the docs; both readings are published side by side.
+2. The role vocabulary is inconsistent across sources: MCP says "(member,
+   owner)"; Graph examples use "owner" and "guest"; conversationMember prose says
+   a basic member "shouldn't have any values specified in the roles property".
+   No closed enum is published anywhere.
+3. Parameter TYPES are published nowhere on the MCP page. chat-id / @odata.type /
+   user@odata.bind / roles types are inferred from the Graph body only.
+4. How the MCP tool surfaces `{chat-id}` (a path segment on the endpoint) as a
+   named parameter -- the Required parameters line uses the path-segment spelling
+   `chat-id`, not a camelCase argument name. Whether the wire argument is
+   literally "chat-id" is not stated.
+5. Whether the MCP tool accepts the other Graph body properties the MCP entry
+   does not name (visibleHistoryStartDateTime, tenantId, displayName, email,
+   userId) is not stated. visibleHistoryStartDateTime in particular controls how
+   much prior conversation the new member can read -- a disclosure lever the MCP
+   page is silent about.
+6. Response shape of the MCP tool: Graph returns 201 + Location header and no
+   body; the MCP page does not say what the tool returns to the agent.
+7. No pagination, rate limit, or throttling information for this tool.
+8. No tool annotations (destructive/idempotent/readOnly/openWorld) anywhere.

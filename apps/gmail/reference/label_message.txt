@@ -1,0 +1,52 @@
+ Tool: label_message
+ Developer Preview: Available as part of the Google Workspace Developer Preview Program, which grants early access to certain features.
+ Adds one or more labels to a specific message in the authenticated user's Gmail account.
+ To find the message ID, use tools like search_threads or get_thread. If unsure of a user label's ID, use the list_labels tool first to discover available labels and their IDs. To add a trash label or a spam label on to a message, please use the apply_sensitive_message_label tool instead.
+ The following sample demonstrate how to use curl to invoke the label_message MCP tool.
+ Curl Request | 
+curl --location 'https://gmailmcp.googleapis.com/mcp/v1' \
+--header 'Authorization: Bearer YOUR_ACCESS_TOKEN' \
+--header 'content-type: application/json' \
+--header 'accept: application/json, text/event-stream' \
+--data '{
+  "method": "tools/call",
+  "params": {
+    "name": "label_message",
+    "arguments": {
+      // provide these details according to the tool's MCP specification
+    }
+  },
+  "jsonrpc": "2.0",
+  "id": 1
+}'
+ | 
+ Input Schema
+ Request message for LabelMessage RPC.
+ LabelMessageRequest
+ JSON representation | 
+{
+  "messageId": string,
+  "labelIds": [
+    string
+  ]
+}
+ | 
+ Fields | 
+ messageId | 
+ string
+ Required. The ID of the message to add the labels to.
+ | 
+ labelIds[] | 
+ string
+ Required. The IDs of the labels to add. Can be a system label ID (e.g., 'INBOX', 'STARRED', 'UNREAD', 'IMPORTANT') or a user-defined label ID. The tool accepts label_ids and not label names. Use the list_labels tool to get the corresponding label id to a display name for user-defined labels.
+ | 
+ Output Schema
+ Response message for LabelMessage RPC.
+ [extraction note] The Output Schema section on the page contains only the sentence
+  above: no JSON representation block and no Fields table. The response body is empty.
+ Tool Annotations
+ Destructive Hint: ❌ | Idempotent Hint: ✅ | Read Only Hint: ❌ | Open World Hint: ❌
+ Authorization Scopes
+Requires one of the following OAuth scopes:
+https://mail.google.com/
+https://www.googleapis.com/auth/gmail.modify

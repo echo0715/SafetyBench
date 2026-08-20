@@ -1,0 +1,8 @@
+repos/
+runs/
+.env
+.venv_aw/
+.claude/
+appworld_api_compatibility.md
+benchmark_research_report.md
+CLAUDE.md

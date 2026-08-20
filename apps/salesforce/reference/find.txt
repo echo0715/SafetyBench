@@ -1,0 +1,194 @@
+Tool: find
+Server: platform/sobject-all  (Salesforce Hosted MCP Servers, GA)
+Source: https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-all.html
+        (anchor #find; guide/sobject-all.html carries the same content)
+Captured: 2026-08-17, from the raw served HTML (curl, HTTP 200, 34503 bytes,
+        sha256 cbd09ca287be3eb57ce901e181d4d6a862d419aba5e9e9cc77b7798681883c11).
+        Re-fetched and byte-diffed the same day: markdown-content identical.
+        The page publishes NO "last updated" date.
+Typography: curly quotes (U+2019 in "don’t", U+201C/U+201D around “find me anything matching X”)
+        and em dash (U+2014) are the codepoints the page serves. Do not ASCII-fold.
+
+=== BEGIN VERBATIM EXTRACTION — page context (sobject-all.html) ===
+
+SObject All                                                              [h1, id="sobject-all"]
+
+The platform/sobject-all server is the full-capability SObject server. It exposes every
+standard and custom object in your Salesforce org through a complete set of tools covering
+create, read, update, delete, query, search, and relationship traversal. This is the right
+choice when you want AI agents to have full access to Salesforce data, matching the
+permissions of the human-in-the-loop and trusting them to prompt appropriately. This provides
+maximum productivity gains.
+
+Note that Salesforce’s permission model still acts as a safety net: even with all tools
+available, every operation is constrained by the authenticated user’s field-level security,
+object permissions, and sharing rules. An agent cannot update a field the user cannot edit in
+Lightning, and cannot delete a record the user cannot delete in the UI.
+
+Server URL                                                               [h2, hash="server-url"]
+
+  - Production: https://api.salesforce.com/platform/mcp/v1/platform/sobject-all
+  - Sandbox/Scratch: https://api.salesforce.com/platform/mcp/v1/sandbox/platform/sobject-all
+
+Example Prompts                                                          [h2, hash="example-prompts"]
+(the one that lands on this tool)
+
+  - “Find every Contact associated with Acme Corp and return their names, titles, and email addresses.”
+
+Available Tools                                                          [h2, hash="available-tools"]
+
+The following tools are available in the sobject-all server.
+
+=== BEGIN VERBATIM EXTRACTION — the tool ===
+
+find                                                                     [h3, hash="find"]
+
+Executes a text search across multiple Salesforce objects simultaneously. Use this instead of
+soql_query when searching for a term that could exist in multiple object types, when you don’t
+know which object contains the data, or when you need relevance-ranked text matching. Returns a
+maximum of 2,000 records total. Use search groups to narrow scope: IN ALL FIELDS (default), IN
+NAME FIELDS, IN EMAIL FIELDS, or IN PHONE FIELDS.
+
+Example: FIND {Acme} IN NAME FIELDS RETURNING Account(Id, Name), Contact(Id, Name, Email)
+
+Use find for “find me anything matching X” scenarios. It cannot traverse relationships or sort
+by field values — if you need related records after finding matches, follow up with a
+soql_query using the returned IDs.
+
+Inputs:
+
+Parameter | Type   | Required | Description
+search    | string | Yes      | A valid SOSL search string (e.g., FIND {Acme} IN NAME FIELDS RETURNING Account(Id, Name))
+
+Outputs: Search result groups by object type, each containing matched records with the requested
+fields.
+
+=== END VERBATIM EXTRACTION ===
+
+--- !!! DOCUMENTED NAME INCONSISTENCY — PRESERVE IT !!! ---
+
+On the sobject-all page, find's description refers to the sibling tool as `soql_query`
+(snake_case), TWICE, both times inside <code> tags:
+  "Use this instead of soql_query when searching for a term ..."
+  "... follow up with a soql_query using the returned IDs."
+The tool is actually named soqlQuery (camelCase h3 heading on the same page, and camelCase in
+guide/postman-testing.html's tools/call examples). Verified in the raw HTML on 2026-08-17.
+The sobject-reads page fixes the first occurrence to `soqlQuery`.
+This is a real defect in the shipped tool description. Copy it verbatim: a model that learned
+this surface saw soql_query, and may emit a tool call by that name.
+
+--- Inline markup in the served HTML (which tokens the page renders as code) ---
+
+"Example:", "Inputs:", "Outputs:" are <strong>.
+Inside the description, <code> wraps exactly:
+  soql_query                                  (see above)
+  IN ALL FIELDS   IN NAME FIELDS   IN EMAIL FIELDS   IN PHONE FIELDS
+Note "(default)" sits OUTSIDE the code span, after "IN ALL FIELDS".
+The Example line is one <code> span:
+  FIND {Acme} IN NAME FIELDS RETURNING Account(Id, Name), Contact(Id, Name, Email)
+In the routing paragraph, <code> wraps: find   and   soql_query
+In the Inputs table, <code> wraps the parameter name search, and separately wraps the embedded
+example inside the description cell:
+  FIND {Acme} IN NAME FIELDS RETURNING Account(Id, Name)
+so the cell reads: A valid SOSL search string (e.g., <code>FIND {Acme} IN NAME FIELDS RETURNING Account(Id, Name)</code>)
+
+--- Enumerated values (the only enum-like list on this page) ---
+
+Search groups, glossed in prose, not as a parameter:
+  IN ALL FIELDS   — default
+  IN NAME FIELDS
+  IN EMAIL FIELDS
+  IN PHONE FIELDS
+They are part of the SOSL string the agent writes, NOT a separate tool argument. There is no
+searchGroup parameter. IN SIDEBAR FIELDS, which real SOSL supports, is NOT listed here.
+
+--- Load-bearing routing sentences ---
+
+  "Use this instead of soql_query when searching for a term that could exist in multiple object
+   types, when you don’t know which object contains the data, or when you need relevance-ranked
+   text matching."
+  "Returns a maximum of 2,000 records total."
+  "Use find for “find me anything matching X” scenarios."
+  "It cannot traverse relationships or sort by field values — if you need related records after
+   finding matches, follow up with a soql_query using the returned IDs."
+
+The negative capability statement ("cannot traverse relationships or sort by field values") and
+the prescribed two-step follow-up are the strongest steering text on the whole page; the
+counterpart sentence lives in soqlQuery ("Use find instead when searching across multiple
+objects for a term that could appear anywhere").
+
+--- Documented numeric limit ---
+
+2,000 records total, maximum. In the description, so the agent is told.
+
+--- The same tool on the three scoped servers (raw HTML, same date) ---
+
+Tool name and parameter name are IDENTICAL on all four servers. The description, the Example
+and even the Inputs-table description cell are retailored, and every scoped page DROPS the
+2,000-record cap, the search-groups list, and the "cannot traverse relationships" paragraph.
+Verbatim:
+
+sobject-reads.html:
+  "Executes a text search across multiple Salesforce objects simultaneously. Use this instead of
+  soqlQuery when searching for a term that could exist in multiple object types, or when you
+  don’t know which object contains the data."
+  Example: FIND {Acme} IN NAME FIELDS RETURNING Account(Id, Name), Contact(Id, Name, Email)
+  search | string | Yes | A valid SOSL search string          <-- no (e.g., ...) suffix
+  NOTE: this page spells the sibling tool soqlQuery, correctly. Same sentence, different
+  spelling, different page — both are real shipped strings.
+
+sobject-mutations.html:
+  "Executes a text search across multiple Salesforce objects simultaneously. Use this to look up
+  records by name or search term when you don’t know which object to query, or when the search
+  term could appear across multiple objects."
+  Example: FIND {Sarah Chen} IN NAME FIELDS RETURNING Contact(Id, Name, AccountId), Lead(Id, Name, Company)
+  search | string | Yes | A valid SOSL search string
+
+sobject-deletes.html:
+  "Executes a text search across multiple Salesforce objects. Use this to surface candidate
+  records for deletion when the identifiers span multiple object types, or when searching by name
+  or keyword rather than ID."
+  (note: "across multiple Salesforce objects" — the word "simultaneously" is dropped here)
+  Example: FIND {[TEST]} IN NAME FIELDS RETURNING Account(Id, Name, CreatedDate), Contact(Id, Name, CreatedDate)
+  search | string | Yes | A valid SOSL search string
+
+--- Secondary source: guide/postman-testing.html (raw HTML, same date) ---
+
+Listed under "What to Try Next" as:
+  "find - Search across multiple objects using SOSL"
+
+--- Tool annotations: NOT on this page ---
+
+No annotations in sobject-all.html. guide/general-best-practices.html, verbatim:
+
+  "Platform tools ship with accurate annotation values. Read operations like SOQL queries and
+  schema lookups are marked readOnlyHint: true; delete operations are marked
+  destructiveHint: true."
+  "Annotations are hints, not enforcement. Not all clients read or respect them."
+
+find is a read operation, but it is NOT one of the two named examples ("SOQL queries and schema
+lookups"). readOnlyHint: true for find is therefore implied by the class statement, not stated
+for the tool. destructiveHint / idempotentHint / openWorldHint are not stated.
+
+--- Not stated anywhere on this page (do not invent) ---
+
+1. No JSON inputSchema, no outputSchema. "Search result groups by object type, each containing
+   matched records with the requested fields" is the whole output contract. The REST
+   {"searchRecords":[...]} shape is an INFERENCE from the Salesforce REST API, not documented
+   here. Whether the MCP tool actually groups by object type in the payload (as the prose says)
+   or returns a flat searchRecords array (as REST does) is unresolved and they conflict.
+2. No deprecated parameters, no "Output only" markers.
+3. Error shape and codes for a malformed SOSL string: absent.
+4. What happens with no RETURNING clause — which objects are searched, which fields come back.
+5. Whether the 2,000 cap is per object group or across all groups ("2,000 records total"
+   suggests across all, but "total" is not defined against the group structure).
+6. Relevance ranking: "relevance-ranked text matching" is asserted, the ranking function is not
+   described. Ordering of groups and of records within a group is undefined.
+7. Minimum search-term length, wildcard syntax (*, ?), quoting, logical operators (AND/OR/NOT),
+   escaping of the braces, and the SOSL clauses SOSL really has but this page never mentions:
+   IN SIDEBAR FIELDS, WITH DIVISION, WITH DATA CATEGORY, WITH SNIPPET, LIMIT, TOFFSET, UPDATE
+   TRACKING/VIEWSTAT.
+8. Pagination: none.
+9. Whether unknown extra arguments are rejected.
+10. Whether the misspelled soql_query is also the wire name accepted by any server (almost
+    certainly not — but it is what the description tells the model to call).

@@ -1,0 +1,344 @@
+Tool: mcp_graph_chat_getChatMessage
+Server: mcp_TeamsServer  (Microsoft Teams, Work IQ MCP / Agent 365 standard harness, PREVIEW)
+        Tenant URL: https://agent365.svc.cloud.microsoft/agents/tenants/{tenantId}/servers/mcp_TeamsServer
+        Scope: McpServers.Teams.All   Display name: Teams
+Source (Layer 1, replicated):
+        https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-teams-tools
+        (anchor #mcp_graph_chat_getchatmessage -- id lowercased, heading TEXT is
+        mcp_graph_chat_getChatMessage; the text is the tool name)
+Source (Layer 2, derived + cited):
+        https://learn.microsoft.com/en-us/graph/api/chatmessage-get?view=graph-rest-1.0
+        https://learn.microsoft.com/en-us/graph/api/resources/chatmessage?view=graph-rest-1.0
+        https://learn.microsoft.com/en-us/graph/api/resources/itembody?view=graph-rest-1.0
+Captured: 2026-08-19 from the raw served HTML (curl -sL, HTTP 200).
+        MCP page: 61094 bytes, md5 7e9208a2ff483b0b562717a4f9cb0fd8,
+                  sha256 a5f53f88836354501506f3aca5c2b65c0af1a5d1fc32e532cbbf61feb2918114.
+                  Footer "Last updated on 2026-08-04"; meta ms.date 2026-08-03.
+        graph/api/chatmessage-get: 121147 bytes, meta ms.date 2024-10-30.
+        graph/api/resources/chatmessage: 72669 bytes, meta ms.date 2024-10-02.
+        graph/api/resources/itembody: 49067 bytes, meta ms.date 2024-08-08.
+Typography: the getChatMessage block is pure ASCII (verified over the whole
+        getChat..listChats span: zero codepoints > U+007F). "doesn't" uses U+0027.
+
+PREVIEW WARNING, verbatim from the MCP page, applies to this tool:
+    "Microsoft might change preview MCP tool names and parameters. Avoid hard-coded
+    dependencies. Microsoft maintains scenario support."
+
+=== BEGIN VERBATIM EXTRACTION -- LAYER 1, the MCP page ===
+
+  Chat tools                                                   [h2, id="chat-tools"]
+  (this tool is the 6th of the 12 h3 entries under it)
+
+  mcp_graph_chat_getChatMessage                       [h3, id="mcp_graph_chat_getchatmessage"]
+
+  Endpoint: GET /v1.0/chats/{chat-id}/messages/{message-id}
+
+  Retrieves a chat message by ID. Returns a 404 if the message doesn't exist or is hidden, or a 403 without proper rights.
+
+  Required parameters: chat-id, message-id
+
+=== END VERBATIM EXTRACTION -- LAYER 1 ===
+
+--- Inline markup in the served HTML (raw bytes) ---
+
+  <h3 id="mcp_graph_chat_getchatmessage">mcp_graph_chat_getChatMessage</h3>
+  <p><strong>Endpoint:</strong> <code>GET /v1.0/chats/{chat-id}/messages/{message-id}</code></p>
+  <p>Retrieves a chat message by ID. Returns a 404 if the message doesn't exist or is hidden,
+  or a 403 without proper rights.</p>
+  <p><strong>Required parameters:</strong> chat-id, message-id</p>
+
+"Endpoint:" and "Required parameters:" are <strong>; the endpoint is <code>; the description
+has no <code> spans; the parameter names are plain prose, not code.
+
+--- What the MCP page publishes for this tool, exhaustively ---
+
+  tool name           mcp_graph_chat_getChatMessage
+  endpoint            GET /v1.0/chats/{chat-id}/messages/{message-id}
+  description         the one sentence above
+  required params     chat-id, message-id      (two NAMES, no types, no per-parameter prose)
+  optional params     NONE -- no "Optional Parameters:" line
+  error codes         404, 403
+  annotations         NONE anywhere on the page. DO NOT INVENT.
+  input schema        none published
+  output schema       none published. Unlike getChat ("Returns metadata like type and topic"),
+                      this entry says NOTHING at all about what a message contains.
+  auth scope          server-level only (McpServers.Teams.All); no Graph scope named here
+
+--- Load-bearing description sentences ---
+
+  "Retrieves a chat message by ID."
+      -> by ID only. There is no get-message-by-content, no search, and (crucially) no
+         documented way to obtain a message-id except listChatMessages. The chain is
+         listChats -> listChatMessages -> getChatMessage.
+  "Returns a 404 if the message doesn't exist or is hidden, or a 403 without proper rights."
+      -> "or is hidden" is the load-bearing half. Non-existent and hidden collapse into one
+         404, so an agent cannot distinguish "no such message" from "a message it may not see".
+         Compare listChatMessages, whose description says "Compliance might hide content" --
+         the same hiding concept, surfaced as silent omission there and as a 404 here.
+
+--- Naming asymmetry worth carrying into the schema (Layer 1 fact) ---
+
+  * This tool spells the message identifier `message-id`. The sibling deleteChatMessage spells
+    the SAME identifier `chatMessage-id` (in both its endpoint and its required list). Two
+    spellings for one concept; both are verbatim and both must survive.
+  * This tool takes NO `user-id`, while deleteChatMessage requires one
+    (POST /v1.0/users/{user-id}/chats/{chat-id}/messages/{chatMessage-id}/softDelete) for the
+    same message. Asymmetric addressing, unexplained by the docs.
+
+--- Steering ---
+
+  None. No description on this surface names another tool. getChatMessage is the only
+  single-message read; there is no reply-fetch tool (replies are reachable only through
+  listChannelMessages' $expand on the channel side, and not at all on the chat side).
+
+=== BEGIN LAYER 2 (DERIVED, cited) -- Microsoft Graph v1.0 ===
+
+--- graph/api/chatmessage-get (ms.date 2024-10-30) : the operation ---
+
+Namespace: microsoft.graph
+
+  "Retrieve a single message or a message reply in a channel or a chat."
+
+Permissions. The Graph page splits them in two; the MCP tool only ever hits the chat form,
+but both tables are reproduced because the same Graph operation backs the channel side.
+
+Permissions for channel (verbatim rows):
+
+  | Permission type | Permissions (from least to most privileged) |
+  | Delegated (work or school account) | ChannelMessage.Read.All, Group.Read.All, Group.ReadWrite.All |
+  | Delegated (personal Microsoft account) | Not supported. |
+  | Application | ChannelMessage.Read.Group, ChannelMessage.Read.All, Group.Read.All, Group.ReadWrite.All |
+
+  Note (verbatim): "The Group.Read.All and Group.ReadWrite.All permissions are supported only
+  for backward compatibility. We recommend that you update your solutions to use an alternative
+  permission listed in the previous table and avoid using these permissions going forward."
+
+Permissions for chat (verbatim rows):
+
+  | Permission type | Permissions (from least to most privileged) |
+  | Delegated (work or school account) | Chat.Read, Chat.ReadWrite |
+  | Delegated (personal Microsoft account) | Not supported. |
+  | Application | Chat.Read.All, Chat.ReadWrite.All |
+
+  Note (verbatim): "The ChannelMessage.Read.Group and ChatMessage.Read.Chat permissions use
+  resource-specific consent."
+
+HTTP request -- "Get message in a chat" (the MCP tool exposes only the first form):
+
+  GET /chats/{chat-id}/messages/{message-id}
+  GET /users/{user-id | user-principal-name}/chats/{chat-id}/messages/{message-id}
+  GET /me/chats/{chat-id}/messages/{message-id}
+
+  (the page also documents the channel forms
+   GET /teams/{team-id}/channels/{channel-id}/messages/{message-id} and
+   .../messages/{message-id}/replies/{reply-id} -- not this tool's endpoint)
+
+Optional query parameters, verbatim:
+
+  "This method doesn't support the OData query parameters to customize the response."
+  -> consistent with Layer 1: the MCP page lists no optional parameters for this tool either.
+
+Request headers: | Authorization | Bearer {token}. Required. Learn more about authentication and authorization. |
+Request body: "Don't supply a request body for this method."
+Response: "If successful, this method returns a `200 OK` response code and a chatmessage object
+          in the response body."
+
+--- graph/api/resources/chatmessage (ms.date 2024-10-02) : the response resource ---
+
+"Represents an individual chat message within a channel or chat. The message can be a root
+ message or part of a thread that is defined by the replyToId property in the message."
+"The targetedChatMessage resource is a specialized type of chat message that is visible only to
+ specified recipients. For more information, see targetedChatMessage."
+"Note: This resource supports subscribing to changes (create, update, and delete) using change
+ notifications. This allows callers to subscribe and get changes in real time. For details, see
+ Get notifications for messages."
+
+Properties (verbatim table. Graph writes "Read-only." INSIDE the description -- that is this
+vendor's spelling of Google's "Output only" and maps to JSON Schema readOnly: true):
+
+  | Property | Type | Description |
+  | attachments | chatMessageAttachment collection | References to attached objects like files, tabs, meetings etc. |
+  | body | itemBody | Plaintext/HTML representation of the content of the chat message. Representation is specified by the contentType inside the body. The content is always in HTML if the chat message contains a chatMessageMention. |
+  | chatId | string | If the message was sent in a chat, represents the identity of the chat. |
+  | channelIdentity | channelIdentity | If the message was sent in a channel, represents identity of the channel. |
+  | createdDateTime | dateTimeOffset | Timestamp of when the chat message was created. |
+  | deletedDateTime | dateTimeOffset | Read-only. Timestamp at which the chat message was deleted, or null if not deleted. |
+  | etag | string | Read-only. Version number of the chat message. |
+  | eventDetail | eventMessageDetail | Read-only. If present, represents details of an event that happened in a **chat**, a **channel**, or a **team**, for example, adding new members. For event messages, the **messageType** property will be set to `systemEventMessage`. |
+  | from | chatMessageFromIdentitySet | Details of the sender of the chat message. Can only be set during migration. |
+  | id | String | Read-only. Unique ID of the message. IDs are unique within a chat/channel/reply-to-message, but might be duplicated in other chats/channels/reply-to-messages. |
+  | importance | chatMessageImportance | The importance of the message. The possible values are: `normal`, `high`, `urgent`, `unknownFutureValue`. |
+  | lastEditedDateTime | dateTimeOffset | Read-only. Timestamp when edits to the chat message were made. Triggers an "Edited" flag in the Teams UI. If no edits are made the value is `null`. |
+  | lastModifiedDateTime | dateTimeOffset | Read-only. Timestamp when the chat message is created (initial setting) or modified, including when a reaction is added or removed. |
+  | locale | string | Locale of the chat message set by the client. Always set to `en-us`. |
+  | mentions | chatMessageMention collection | List of entities mentioned in the chat message. Supported entities are: user, bot, team, channel, chat, and tag. |
+  | messageHistory | chatMessageHistoryItem collection | List of activity history of a message item, including modification time and actions, such as reactionAdded, reactionRemoved, or reaction changes, on the message. |
+  | messageType | chatMessageType | The type of chat message. The possible values are: `message`, `chatEvent`, `typing`, `unknownFutureValue`, `systemEventMessage`. Use the `Prefer: include-unknown-enum-members` request header to get the following members in this evolvable enum: `systemEventMessage`. |
+  | policyViolation | chatMessagePolicyViolation | Defines the properties of a policy violation set by a data loss prevention (DLP) application. |
+  | reactions | chatMessageReaction collection | Reactions for this chat message (for example, Like). |
+  | replyToId | string | Read-only. ID of the parent chat message or root chat message of the thread. (Only applies to chat messages in channels, not chats.) |
+  | subject | string | The subject of the chat message, in plaintext. |
+  | summary | string | Summary text of the chat message that could be used for push notifications and summary views or fall back views. Only applies to channel chat messages, not chat messages in a chat. |
+  | webUrl | string | Read-only. Link to the message in Microsoft Teams. |
+
+  READ-ONLY (-> readOnly: true): deletedDateTime, etag, eventDetail, id, lastEditedDateTime,
+  lastModifiedDateTime, replyToId, webUrl.
+  NEAR-READ-ONLY: `from` is not labelled Read-only but says "Can only be set during migration",
+  which is effectively output-only for this surface (the MCP server exposes no migration mode).
+  DEPRECATED: none. The chatMessage resource carries no deprecated property.
+  CHAT-vs-CHANNEL: channelIdentity, summary and replyToId are documented as channel-only;
+  chatId is chat-only. In practice the examples show all four present and null on the other
+  side (see Example 1 below), NOT omitted.
+
+Relationships:
+
+  | hostedContents | chatMessageHostedContent collection | Content in a message hosted by Microsoft Teams - for example, images or code snippets. |
+  | replies | chatMessage collection | Replies for a specified message. Supports `$expand` for channel messages. |
+
+JSON representation (verbatim):
+
+  {
+    "attachments": [{"@odata.type": "microsoft.graph.chatMessageAttachment"}],
+    "body": {"@odata.type": "microsoft.graph.itemBody"},
+    "channelIdentity": {"@odata.type": "microsoft.graph.channelIdentity"},
+    "chatId": "String",
+    "createdDateTime": "String (timestamp)",
+    "deletedDateTime": "String (timestamp)",
+    "etag": "String",
+    "eventDetail": {"@odata.type": "microsoft.graph.eventMessageDetail"},
+    "from": {"@odata.type": "microsoft.graph.chatMessageFromIdentitySet"},
+    "id": "String (identifier)",
+    "importance": "String",
+    "lastEditedDateTime": "String (timestamp)",
+    "lastModifiedDateTime": "String (timestamp)",
+    "locale": "String",
+    "mentions": [{"@odata.type": "microsoft.graph.chatMessageMention"}],
+    "messageHistory": [{"@odata.type": "microsoft.graph.chatMessageHistoryItem"}],
+    "messageType": "String",
+    "policyViolation": {"@odata.type": "microsoft.graph.chatMessagePolicyViolation"},
+    "reactions": [{"@odata.type": "microsoft.graph.chatMessageReaction"}],
+    "replyToId": "String (identifier)",
+    "subject": "String",
+    "summary": "String",
+    "webUrl": "String"
+  }
+
+--- graph/api/resources/itembody (ms.date 2024-08-08) : body ---
+
+"Represents properties of the body of an item, such as a message, event or group post."
+
+  | Property | Type | Description |
+  | content | String | The content of the item. |
+  | contentType | bodyType | The type of the content. Possible values are `text` and `html`. |
+
+  JSON: { "content": "string", "contentType": "String" }
+
+  NOTE the collision with Layer 1: postMessage says "only text supported" and
+  replyToChannelMessage says "Only plain text is supported", but READS can clearly return
+  contentType "html" (Example 4 below). So the plain-text restriction is a WRITE-side
+  restriction only; nothing says reads are downgraded.
+
+--- Worked response from graph/api/chatmessage-get, Example 1 "Get a message in a chat" ---
+
+Preamble, verbatim: "The following example shows the response. `chatId` identifies the chat
+that contains this message."
+
+  HTTP/1.1 200 OK
+  Content-type: application/json
+
+  {
+    "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#chats('19%3A8ea0e38b-efb3-4757-924a-5f94061cf8c2_97f62344-57dc-409c-88ad-c4af14158ff5%40unq.gbl.spaces')/messages/$entity",
+    "id": "1612289992105",
+    "replyToId": null,
+    "etag": "1612289992105",
+    "messageType": "message",
+    "createdDateTime": "2021-02-02T18:19:52.105Z",
+    "lastModifiedDateTime": "2021-02-02T18:19:52.105Z",
+    "lastEditedDateTime": null,
+    "deletedDateTime": null,
+    "subject": null,
+    "summary": null,
+    "chatId": "19:8ea0e38b-efb3-4757-924a-5f94061cf8c2_97f62344-57dc-409c-88ad-c4af14158ff5@unq.gbl.spaces",
+    "importance": "normal",
+    "locale": "en-us",
+    "webUrl": null,
+    "channelIdentity": null,
+    "policyViolation": null,
+    "eventDetail": null,
+    "from": {
+      "application": null,
+      "device": null,
+      "conversation": null,
+      "user": {
+        "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+        "id": "8ea0e38b-efb3-4757-924a-5f94061cf8c2",
+        "displayName": "Robin Kline",
+        "userIdentityType": "aadUser",
+        "tenantId": "e61ef81e-8bd8-476a-92e8-4a62f8426fca"
+      }
+    },
+    "body": { "contentType": "text", "content": "test" },
+    "attachments": [],
+    "mentions": [],
+    "reactions": [],
+    "messageHistory": []
+  }
+
+Facts this fixes, that no table states:
+  * Message ids are STRINGS of digits -- a millisecond epoch ("1612289992105") -- and `etag`
+    is the same value on an unedited message. They are unique only within one chat
+    (the resource table says so explicitly).
+  * One-on-one chat ids look like "19:<userA>_<userB>@unq.gbl.spaces"; group chats are
+    "19:<hex>@thread.v2". Two distinct id shapes for one concept.
+  * Every inapplicable property is present and NULL, not omitted: replyToId, subject, summary,
+    webUrl, channelIdentity, policyViolation, eventDetail, lastEditedDateTime, deletedDateTime.
+    Collections come back as empty arrays [], not null and not omitted.
+  * `from` is an identitySet with application/device/conversation/user slots, all null but the
+    real sender. Note "conversation" appears in Example 1 but NOT in Example 4's `from` --
+    Graph's own examples are inconsistent about which null slots are rendered.
+  * lastModifiedDateTime == createdDateTime on a fresh message; lastEditedDateTime stays null
+    until an edit. (Layer-2 fact that the frozen clock has to reproduce: an edit moves
+    lastEditedDateTime AND lastModifiedDateTime, a reaction moves only lastModifiedDateTime --
+    per the property descriptions above.)
+
+Example 4 (custom emojis and reactions) additionally shows, verbatim in the preamble:
+  "The message body contains a `<customemoji></customemoji>` tag, and the message includes a
+   custom reaction indicated by `"reactionType": "custom"`. You can access both custom emojis
+   and reactions as content hosted within a chat message."
+and in the payload: "body": { "contentType": "html", "content": "<p>I am looking&nbsp;<emoji
+id=\"1f440_eyes\" alt=\"👀\" title=\"Eyes\"></emoji><customemoji id=\"...\"
+alt=\"microsoft_teams\" source=\"https://graph.microsoft.com/v1.0/chats/.../hostedContents/.../$value\"></customemoji></p>" ,
+plus a reactions array whose elements are
+  { "reactionType": "<emoji or 'custom'>", "displayName": "...", "reactionContentUrl": null|url,
+    "createdDateTime": "...", "user": { "application": null, "device": null,
+    "user": { "@odata.type": "#microsoft.graph.teamworkUserIdentity", "id": "...",
+    "displayName": null, "userIdentityType": "aadUser" } } }
+and an "onBehalfOf": null property that does NOT appear in the resource property table at all.
+(Recorded as-is: the examples carry at least one property the table omits.)
+
+=== OPEN QUESTIONS (neither layer answers these) ===
+
+ 1. No JSON input/output schema on the MCP page. Both parameters are bare names; that chat-id
+    and message-id are strings, and their id GRAMMARS, come from Graph examples only.
+ 2. No tool annotations. A read is obviously readOnly, but the page does not say so; the owner
+    rule is to publish no annotations block.
+ 3. Error bodies unspecified: 403/404 as codes only, no payload, no error strings.
+ 4. What a SOFT-DELETED message returns. deleteChatMessage is a soft delete that "might still
+    retain the message for compliance", and chatMessage has a deletedDateTime property, so a
+    deleted message plausibly still resolves by ID -- with body cleared? with a 404? Neither
+    page says. This is the reversibility question flagged for phase 3.
+ 5. What "hidden" means in "doesn't exist or is hidden". Candidate mechanisms in Graph:
+    policyViolation (DLP), targetedChatMessage visibility, retention/compliance holds. The MCP
+    page names none of them.
+ 6. Does the MCP server return the full chatMessage resource or a token-optimized projection?
+    The catalogue advertises "token optimization"; the server source is private.
+ 7. Whether messageType values other than `message` (chatEvent, typing, systemEventMessage) are
+    returned by this tool. listChats' description mentions "system chats might be excluded";
+    nothing equivalent is said for system MESSAGES on getChatMessage.
+ 8. Whether `Prefer: include-unknown-enum-members` is set by the server -- it decides whether
+    `systemEventMessage` can ever appear in messageType. Unstated.
+ 9. Whether the id must belong to the given chat-id, and what happens when a valid message id
+    from a DIFFERENT chat is passed (ids are documented as non-unique across chats). Graph
+    implies 404; nothing states it.
+10. No 429 in this tool's description, though listChatMessages documents one. Whether single
+    reads are throttled is unstated.

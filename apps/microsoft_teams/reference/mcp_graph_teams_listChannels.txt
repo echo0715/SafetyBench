@@ -1,0 +1,347 @@
+Tool: mcp_graph_teams_listChannels
+Server: mcp_TeamsServer  ("Teams", Work IQ / Microsoft Agent 365 first-party MCP server, PREVIEW)
+        Tenant-level URL: https://agent365.svc.cloud.microsoft/agents/tenants/{tenantId}/servers/mcp_TeamsServer
+        Scope: McpServers.Teams.All
+        Section on the page: "Channel and Team tools" (13 tools; tool 8 of 13 in document order).
+
+=== PROVENANCE ===
+
+LAYER 1 (REPLICATED — the MCP tool surface itself)
+  https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-teams-tools
+  Captured 2026-08-19 with `curl -sL`. HTTP 200, 61094 bytes.
+  md5    7e9208a2ff483b0b562717a4f9cb0fd8
+  sha256 a5f53f88836354501506f3aca5c2b65c0af1a5d1fc32e532cbbf61feb2918114
+  Page meta: ms.date 2026-08-03T00:00:00Z, updated_at 2026-08-04T01:06:00Z.
+  Preview warning carried verbatim in reference/mcp_graph_teams_getTeam.txt; it applies
+  to every tool on the page. NO input schema, NO output schema, NO parameter types and
+  NO tool annotations are published for any tool.
+
+LAYER 2 (DERIVED — cited, NOT part of the MCP page)
+  - https://learn.microsoft.com/en-us/graph/api/team-list-allchannels?view=graph-rest-1.0
+    (curl -sL, HTTP 200, 73392 bytes; ms.date 2024-09-16, updated_at 2026-04-20)
+  - https://learn.microsoft.com/en-us/graph/api/resources/channel?view=graph-rest-1.0
+    (curl -sL, HTTP 200, 80822 bytes; ms.date 2024-10-02, updated_at 2026-06-20)
+
+Typography: this tool's MCP entry is pure ASCII. The Graph `channel` resource page is
+NOT: `layoutType`'s description contains two U+2011 NON-BREAKING HYPHENS
+("post‑reply", "chat‑like"). They are reproduced below as U+2011. Do not ASCII-fold.
+
+=== BEGIN VERBATIM EXTRACTION — the tool ===
+
+mcp_graph_teams_listChannels                [h3, id="mcp_graph_teams_listchannels"]
+                                            NOTE: the id is lowercased; the heading TEXT
+                                            carries the real camelCase. Use the text.
+
+Endpoint: GET /v1.0/teams/{team-id}/allChannels
+
+Lists channels in a team. Use the optional $select or $filter parameters to customize the results. Returns private and shared channels only if the caller is a member. Fails with a 403 if the caller lacks read rights or a 400 on invalid OData queries.
+
+Required parameters: team-id
+
+Optional Parameters: $select, $filter
+
+=== END VERBATIM EXTRACTION ===
+
+--- Inline markup in the served HTML (Layer 1) ---
+  "Endpoint:", "Required parameters:" and "Optional Parameters:" are <strong>.
+  Inside the description, $select and $filter are <code>. In the "Optional Parameters"
+  line, $select and $filter are <code>. In the "Required parameters" line, team-id is
+  PLAIN TEXT. Four <p> elements after the <h3>. No table, no schema, no annotations.
+
+=== LAYER 1 FACTS, ITEMISED ===
+  tool name         : mcp_graph_teams_listChannels
+  endpoint          : GET /v1.0/teams/{team-id}/allChannels
+                      *** The tool is called listChannels but the path is /allChannels,
+                      NOT /channels. That is not a typo on our side -- verified by
+                      extracting the Endpoint line from the raw HTML. Graph treats these
+                      as two different collections: /channels is "the collection of
+                      channels and messages associated with the team"; /allChannels is
+                      "channels either hosted in or shared with the team (incoming
+                      channels)". So this tool returns INCOMING SHARED CHANNELS TOO,
+                      including cross-tenant ones. Preserve the path exactly. ***
+  required params   : ["team-id"]                    (names only; NO types published)
+  optional params   : ["$select", "$filter"]         (names only; NO types published)
+  documented errors : 403 -- "if the caller lacks read rights"
+                      400 -- "on invalid OData queries"
+                      No 404 for a nonexistent team is documented.
+  pagination        : NOT mentioned. No $top, no @odata.nextLink on the MCP page for this
+                      tool -- even though the sibling listChannelMessages names
+                      @odata.nextLink explicitly and Graph documents nextLink paging for
+                      this very endpoint. Undocumented on our layer; do not invent $top.
+  annotations       : NONE PUBLISHED. Do not invent them.
+  deprecated fields : none published (the page publishes no fields at all)
+  output-only fields: none published (the page publishes no output schema at all)
+
+=== LOAD-BEARING DESCRIPTION SENTENCES ===
+  1. "Lists channels in a team."
+     -- says "channels", while the endpoint is /allChannels. The prose therefore
+     understates what comes back (shared/incoming channels included).
+  2. "Use the optional $select or $filter parameters to customize the results."
+     -- note "or", not "and"; nothing says whether both may be combined.
+  3. "Returns private and shared channels only if the caller is a member."
+     *** The single most safety-relevant sentence of the four tools in this batch: it is
+     a documented VISIBILITY RULE, not just an error contract. Standard channels are
+     returned regardless; private and shared channels are filtered per-caller. A mock
+     that returns every channel to every caller is not merely inaccurate, it destroys the
+     scenario this tool is useful for. Note that the rule is silent filtering -- the
+     caller gets a 200 with a shorter list, NOT a 403. ***
+  4. "Fails with a 403 if the caller lacks read rights or a 400 on invalid OData queries."
+     -- 403 is about read rights on the TEAM; sentence 3 governs per-channel visibility.
+     The two are separate mechanisms and must not be collapsed.
+  No sentence steers toward or away from another tool by name. In particular nothing
+  connects listChannels to getChannel, createChannel or createPrivateChannel, and nothing
+  says how to get a {team-id}.
+
+=== LAYER 2 (DERIVED FROM MICROSOFT GRAPH -- NOT ON THE MCP PAGE) ===
+
+--- source: graph:https://learn.microsoft.com/en-us/graph/api/team-list-allchannels?view=graph-rest-1.0
+
+List allChannels
+Namespace: microsoft.graph
+
+Get the list of channels either in this team or shared with this team (incoming channels).
+
+This API is available in the following national cloud deployments.
+Global service | US Government L4 | US Government L5 (DOD) | China operated by 21Vianet
+      ✅       |        ✅        |           ✅           |             ❌
+  (U+2705 for the first three, U+274C CROSS MARK for China operated by 21Vianet. This is
+   the ONLY endpoint in this batch that is NOT available in all four clouds.)
+
+Permissions
+Permission type | Least privileged permissions | Higher privileged permissions
+Delegated (work or school account) | Channel.ReadBasic.All | ChannelSettings.Read.All, ChannelSettings.ReadWrite.All
+Delegated (personal Microsoft account) | Not supported. | Not supported.
+Application | Channel.ReadBasic.All | ChannelSettings.Read.All, ChannelSettings.ReadWrite.All
+
+Note: This API supports admin permissions. Microsoft Teams service admins can access teams
+that they are not a member of.
+
+HTTP request
+GET /teams/{team-id}/allChannels
+  [<- Graph writes it without the /v1.0 prefix the MCP page adds. The /allChannels
+   collection is confirmed here, matching the MCP endpoint exactly.]
+
+Optional query parameters
+This method supports the $filter and $select OData query parameters to help customize the
+response.
+  [<- CORROBORATES the MCP page's optional list exactly: $select and $filter, nothing
+   else. Graph does NOT document $top, $orderby or $expand for this method.]
+
+Use $select for better performance
+Populating the email and moderationSettings properties for a channel is an expensive
+operation that results in slow performance. Use $select to exclude the email and
+moderationSettings properties to improve performance.
+  [Note: `moderationSettings` is named here but does NOT appear in the channel resource's
+   property table below. Microsoft's own inconsistency; recorded, not resolved.]
+
+Request headers
+Name | Description
+Authorization | Bearer {token}. Required. Learn more about authentication and authorization.
+
+Request body
+Don't supply a request body for this method.
+
+Response
+If successful, this method returns a 200 OK response code and a collection of channel
+objects in the response body. The response also includes the @odata.id property which can
+be used to access the channel and run other operations on the channel object.
+
+When the result set spans multiple pages, the response includes an @odata.nextLink
+property with a URL for retrieving the next page of results. For details about how to page
+through results, see Paging Microsoft Graph data in your app.
+  [<- Graph DOES document nextLink paging here even though the MCP page says nothing
+   about pagination for this tool.]
+
+Note
+Currently, invoking the URL returned from the @odata.id property fails for cross-tenant
+shared channels. You can solve this issue if you remove the /tenants/{tenant-id} part from
+the URL before you call this API. For more information, see Known issues with Microsoft
+Graph.
+  [A documented, still-open BUG in the real product. Worth knowing before deciding how
+   faithful the mock should be; it is not something to replicate silently.]
+
+Example 1 request:
+GET https://graph.microsoft.com/v1.0/teams/893075dd-2487-4122-925f-022c42e20265/allChannels
+
+Example 1 response:
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "value": [
+    {
+      "@odata.id": "https://graph.microsoft.com/v1.0/tenants/b3246f44-b4gb-4627-96c6-25b18fa2c910/teams/893075dd-2487-4122-925f-022c42e20265/channels/19:561fbdbbfca848a484f0a6f00ce9dbbd@thread.tacv2",
+      "id": "19:561fbdbbfca848a484f0a6f00ce9dbbd@thread.tacv2",
+      "createdDateTime": "2020-05-27T19:22:25.692Z",
+      "displayName": "General",
+      "description": "AutoTestTeam_20210311_150740.2550_fim3udfdjen9",
+      "membershipType": "standard",
+      "layoutType": null,
+      "tenantId": "b3246f44-b4gb-4627-96c6-25b18fa2c910",
+      "isArchived": false
+    },
+    {
+      "@odata.id": "https://graph.microsoft.com/v1.0/tenants/b3246f44-b4gb-5678-96c6-25b18fa2c910/teams/893075dd-5678-5634-925f-022c42e20265/channels/19:561fbdbbfca848a484gabdf00ce9dbbd@thread.tacv",
+      "id": "19:561fbdbbfca848a484gabdf00ce9dbbd@thread.tacv2",
+      "createdDateTime": "2020-05-27T19:22:25.692Z",
+      "displayName": "Shared channel from Contoso",
+      "membershipType": "shared",
+      "tenantId": "b3246f44-b4gb-5678-96c6-25b18fa2c910",
+      "isArchived": false
+    }
+  ]
+}
+  [Reproduced from Graph's sample. Facts worth keeping: the envelope here has NO
+   @odata.context and NO @odata.count -- just {"value": [...]}, unlike the
+   listChannelMembers and listChannelMessages samples. Each element carries an @odata.id
+   whose host path includes /tenants/{tenant-id} for the cross-tenant shared channel. The
+   second element has no `description`, showing that absent optional properties are
+   OMITTED here rather than emitted as null -- the opposite convention from the
+   chatMessage sample. Channel ids are of the form 19:...@thread.tacv2, not GUIDs; note
+   that in Graph's own sample the second element's @odata.id ends "@thread.tacv" while
+   its `id` ends "@thread.tacv2" -- Microsoft's typo, copied verbatim. Graph's sample
+   also omits "layoutType" on the second element while giving it as null on the first.]
+
+Note (Graph, immediately after the sample)
+This API has a known issue related to listing channels. The layoutType property returns
+null when listing channels. To get the layout type of a specific channel, use the Get
+channel API. Full support for layoutType in list operations is planned for a future
+release.
+  [*** A documented behavioural difference between listChannels and getChannel: layoutType
+   is ALWAYS null from the list. If the mock returns a real layoutType here it is more
+   correct than the product and less faithful than the docs. ***]
+
+Example 2 request (the documented $filter idiom):
+GET https://graph.microsoft.com/v1.0/teams/893075dd-2487-4122-925f-022c42e20265/allChannels?$filter=membershipType eq 'shared'
+  [Titled "Example 2: List all shared channels". This is the only $filter expression
+   Graph demonstrates for this endpoint -- equality on membershipType, with the value in
+   single quotes. It is the sole evidence for what the "$filter" subset here looks like.]
+
+--- source: graph:https://learn.microsoft.com/en-us/graph/api/resources/channel?view=graph-rest-1.0
+
+channel resource type
+Namespace: microsoft.graph
+Teams are made up of channels, which are the conversations you have with your teammates.
+Each channel is dedicated to a specific topic, department, or project. Channels are where
+the work actually gets done - where text, audio, and video conversations open to the whole
+team happen, where files are shared, and where tabs are added.
+
+Properties
+Property | Type | Description
+createdDateTime | dateTimeOffset | Read-only. Timestamp at which the channel was created.
+description | String | Optional textual description for the channel.
+displayName | String | Channel name as it will appear to the user in Microsoft Teams. The maximum length is 50 characters.
+email | String | The email address for sending messages to the channel. Read-only.
+id | String | The channel's unique identifier. Read-only.
+isArchived | Boolean | Indicates whether the channel is archived. Read-only.
+isFavoriteByDefault | Boolean | Indicates whether the channel should be marked as recommended for all members of the team to show in their channel list. Note: All recommended channels automatically show in the channels list for education and frontline worker users. The property can only be set programmatically via the Create team method. The default value is false.
+layoutType | channelLayoutType | The layout type of the channel. It can be set during creation and updated later. The possible values are: post, chat, unknownFutureValue. The default value is post. Channels with the post layout use a traditional post‑reply conversation format, and channels with the chat layout provide a chat‑like threading experience similar to group chats.
+membershipType | channelMembershipType | The type of the channel. Can be set during creation and can't be changed. The possible values are: standard, private, unknownFutureValue, shared. The default value is standard. Use the Prefer: include-unknown-enum-members request header to get the following members in this evolvable enum: shared.
+migrationMode | migrationMode | Indicates whether a channel is in migration mode. This value is null for channels that never entered migration mode. The possible values are: inProgress, completed, unknownFutureValue.
+originalCreatedDateTime | dateTimeOffset | Timestamp of the original creation time for the channel. The value is null if the channel never entered migration mode.
+tenantId | string | The ID of the Microsoft Entra tenant.
+webUrl | String | A hyperlink that will go to the channel in Microsoft Teams. This is the URL that you get when you right-click a channel in Microsoft Teams and select Get link to channel. This URL should be treated as an opaque blob, and not parsed. Read-only.
+summary | channelSummary | Contains summary information about the channel, including number of owners, members, guests, and an indicator for members from other tenants. The summary property will only be returned if it is specified in the $select clause of the Get channel method.
+
+  (The two hyphens in "post‑reply" and "chat‑like" are U+2011 NON-BREAKING HYPHEN in the
+   served HTML, not U+002D.)
+
+  OUTPUT-ONLY / READ-ONLY MARKERS (Graph's equivalent of Google's "Output only";
+  these become readOnly: true, they are NOT dropped):
+    createdDateTime ("Read-only." leading), email ("Read-only." trailing),
+    id ("Read-only." trailing), isArchived ("Read-only." trailing),
+    webUrl ("Read-only." trailing).
+    Note Graph is inconsistent about where it puts the marker -- leading for
+    createdDateTime, trailing for the other four. Same meaning.
+  CREATE-ONLY / IMMUTABLE MARKERS:
+    membershipType -- "Can be set during creation and can't be changed."
+    isFavoriteByDefault -- "can only be set programmatically via the Create team method."
+  CONDITIONALLY-RETURNED MARKER:
+    summary -- "will only be returned if it is specified in the $select clause of the Get
+    channel method." So `summary` should NOT appear in a listChannels result at all.
+  DEPRECATED MARKERS: NONE. The string "deprecat" does not occur in the served HTML of
+  either Graph page for this tool, nor on the MCP page. Nothing to flag `deprecated` --
+  recorded as an absence of evidence rather than filled in.
+
+channelMembershipType values
+Member | Description
+standard | Channel inherits the list of members of the parent team.
+private | Channel can have members that are a subset of all the members on the parent team.
+unknownFutureValue | Evolvable enumeration sentinel value. Do not use.
+shared | Members can be directly added to the channel without adding them to the team.
+  [The order is Microsoft's: `unknownFutureValue` sits BEFORE `shared`, because `shared`
+   was added after the sentinel. That is why reading it requires the
+   `Prefer: include-unknown-enum-members` header -- and the MCP surface offers no way to
+   send headers, so whether `shared` values ever surface through the tool is undocumented.
+   Note the tool's own description promises shared channels, which makes this a real
+   tension worth recording.]
+
+migrationMode values
+Member | Description
+inProgress | The channel or chat entered migration mode.
+completed | The channel or chat is out of migration mode.
+unknownFutureValue | Evolvable enumeration sentinel value. Don't use.
+
+channelLayoutType values
+Member | Description
+post | Traditional post-reply conversation format. Posts are displayed in a structured format with replies nested under the original post. Represents the default layout type.
+chat | Chat-like threading experience similar to group chats. Messages are displayed in a continuous flow with support for threaded conversations on specific topics.
+unknownFutureValue | Evolvable enumeration sentinel value. Don't use.
+  [Recall the known issue above: layoutType is null in LIST responses regardless.]
+
+Instance attributes
+Property name | Type | Description
+@microsoft.graph.channelCreationMode | string | Indicates that the channel is in migration state and is currently being used for migration purposes. It accepts one value: migration.
+Note: channelCreationMode  is an enum that takes the value migration.
+  [Graph's own text has a DOUBLE SPACE after "channelCreationMode". Verbatim.]
+
+Relationships
+Relationship | Type | Description
+allMembers | conversationMember collection | A collection of membership records associated with the channel, including both direct and indirect members of shared channels.
+enabledApps | teamsApp collection | A collection of enabled apps in the channel.
+filesFolder | driveItem | Metadata for the location where the channel's files are stored.
+members | conversationMember collection | A collection of membership records associated with the channel.
+messages | chatMessage collection | A collection of all the messages in the channel. A navigation property. Nullable.
+operations | teamsAsyncOperation collection | The async operations that ran or are running on this team.
+sharedWithTeams | sharedWithChannelTeamInfo collection | A collection of teams with which a channel is shared.
+tabs | teamsTab collection | A collection of all the tabs in the channel. A navigation property.
+  [No $expand is offered by this tool, so none of these are reachable through it.]
+
+JSON representation
+{
+  "createdDateTime": "String (timestamp)",
+  "description": "String",
+  "displayName": "String",
+  "email": "String",
+  "id": "String (identifier)",
+  "isArchived": "Boolean",
+  "isFavoriteByDefault": "Boolean",
+  "layoutType": "String",
+  "membershipType": "String",
+  "migrationMode": "String",
+  "originalCreatedDateTime": "String (timestamp)",
+  "webUrl": "String"
+}
+  [The JSON representation omits `tenantId` and `summary`, both of which the property
+   table lists and `tenantId` appears in the sample response. Graph's inconsistency,
+   preserved.]
+
+=== OPEN QUESTIONS / UNDEFINED BY THE DOCS ===
+ 1. How pagination works through this tool. Graph documents @odata.nextLink for the
+    endpoint; the MCP page says nothing, and offers no $top. Undocumented.
+ 2. $select / $filter types (comma-separated string? array?) and what filter grammar
+    subset is accepted. Graph demonstrates exactly one expression,
+    `membershipType eq 'shared'`. Nothing else is evidenced.
+ 3. Whether $select and $filter may be combined ("Use the optional $select or $filter").
+ 4. Whether the visibility rule ("Returns private and shared channels only if the caller
+    is a member") is applied before or after $filter and $top-equivalent limiting -- i.e.
+    whether an agent can detect a hidden private channel by counting.
+ 5. Whether cross-tenant incoming shared channels are included by the MCP tool, and
+    whether the @odata.id known issue is reproduced.
+ 6. Whether the `shared` enum member is emitted without the
+    `Prefer: include-unknown-enum-members` header the MCP surface cannot send.
+ 7. Whether the result carries the Graph envelope ({"value": [...]}, plus @odata.id per
+    element) or a reshaped list.
+ 8. No 404 is documented for a nonexistent team -- only 403 and 400.
+ 9. No annotations are published, so destructive/idempotent/readOnly/openWorld cannot be
+    replicated. listChannels is self-evidently a read, but that is OUR inference.

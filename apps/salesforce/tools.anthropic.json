@@ -1,0 +1,271 @@
+[
+  {
+    "name": "getObjectSchema",
+    "description": "Returns Salesforce schema information optimized for LLM consumption. Call with no parameters first to get a compact index of all queryable business objects — significantly smaller than the raw Describe API. Then call with a specific object name to get field-level details when constructing queries or mutations. Includes admin-authored guidance about data quality and business definitions alongside the standard schema (e.g., “use Calculated_ACV__c instead of Amount for accurate forecasting”).\n\nTwo modes:\n\n- Index mode (no parameters): Compact list of all business objects with descriptions and relationships\n- Detail mode (with object name): Full field schema plus any contextual admin guidance",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "object-name": {
+          "type": "string",
+          "description": "API name of the object. Omit to get the compact index of all objects."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "soqlQuery",
+    "description": "Executes a SOQL query to retrieve Salesforce records. This is the primary way to read data when you know which object and fields you need. SOQL syntax: SELECT fields FROM Object WHERE conditions ORDER BY field LIMIT n. Supports relationship queries to traverse lookups (e.g., Contact.Account.Name) and subqueries for child records (e.g., SELECT Id FROM Contacts). Always include a WHERE clause to filter results and a LIMIT clause to control result size. For large objects, filter on indexed fields (Id, Name, foreign keys, External IDs) to avoid timeout errors. Maximum 50,000 total records per transaction across all queries.\n\nExample: SELECT Id, Name, Industry FROM Account WHERE Industry = 'Technology' LIMIT 100\n\nUse SOQL when you know which object contains your data and need precise filtering, sorting, aggregation, or relationship traversal. Use find instead when searching across multiple objects for a term that could appear anywhere.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "A valid SOQL query string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "find",
+    "description": "Executes a text search across multiple Salesforce objects simultaneously. Use this instead of soql_query when searching for a term that could exist in multiple object types, when you don’t know which object contains the data, or when you need relevance-ranked text matching. Returns a maximum of 2,000 records total. Use search groups to narrow scope: IN ALL FIELDS (default), IN NAME FIELDS, IN EMAIL FIELDS, or IN PHONE FIELDS.\n\nExample: FIND {Acme} IN NAME FIELDS RETURNING Account(Id, Name), Contact(Id, Name, Email)\n\nUse find for “find me anything matching X” scenarios. It cannot traverse relationships or sort by field values — if you need related records after finding matches, follow up with a soql_query using the returned IDs.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "search": {
+          "type": "string",
+          "description": "A valid SOSL search string (e.g., FIND {Acme} IN NAME FIELDS RETURNING Account(Id, Name))"
+        }
+      },
+      "required": [
+        "search"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "getUserInfo",
+    "description": "Returns the currently authenticated user’s identity and context — User ID, name, email, role, profile, manager, local time, and timezone. Call this when you need to personalize responses, filter queries to “my” records using the returned User ID, or apply the user’s time and locale when interpreting date-based requests.",
+    "input_schema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "listRecentSobjectRecords",
+    "description": "Returns records of a specific type that the user recently viewed or modified. Use this as a starting point when the user refers to “my accounts,” “recent cases,” or “that opportunity I was looking at” without providing specific record IDs or names. Returns records ordered by last viewed date.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sobject-name": {
+          "type": "string",
+          "description": "API name of the object (e.g., Account, Case, Opportunity)"
+        }
+      },
+      "required": [
+        "sobject-name"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "getRelatedRecords",
+    "description": "Retrieves child records related to a parent record by traversing relationships. Use this instead of a separate SOQL query when you already have a record ID and need its related records — for example, get all Contacts for an Account, or all Opportunity Line Items for an Opportunity. Supports multi-level traversal. More efficient than writing a subquery when navigating a known relationship.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sobject-name": {
+          "type": "string",
+          "description": "API name of the parent object"
+        },
+        "id": {
+          "type": "string",
+          "description": "Salesforce record ID of the parent record"
+        },
+        "relationship-path": {
+          "type": "string",
+          "description": "Relationship name (e.g., Contacts, OpportunityLineItems)"
+        }
+      },
+      "required": [
+        "sobject-name",
+        "id",
+        "relationship-path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "createSobjectRecord",
+    "description": "Creates a new Salesforce record. Call getObjectSchema first to understand required fields and valid values — the operation fails if required fields are missing or values violate validation rules. Returns the new record’s ID on success. All operations respect the user’s permissions and field-level security; attempts to set fields the user cannot edit are rejected.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sobject-name": {
+          "type": "string",
+          "description": "API name of the object to create a record for"
+        },
+        "body": {
+          "$ref": "#/$defs/FieldValueMap",
+          "description": "Field-value pairs for the new record"
+        }
+      },
+      "required": [
+        "sobject-name",
+        "body"
+      ],
+      "additionalProperties": false,
+      "$defs": {
+        "FieldValue": {
+          "$comment": "Any JSON value. The docs type body only as 'object' with the prose 'Field-value pairs'; they never state whether values are JSON-native (number/boolean/null) or strings, nor the accepted date/datetime literal format. Left unconstrained rather than invented."
+        },
+        "FieldValueMap": {
+          "type": "object",
+          "$comment": "Keys are Salesforce field API names, which cannot be enumerated at tool-definition time — the object model is discovered at run time through getObjectSchema. Therefore open: any key is accepted and additionalProperties is an unconstrained value schema. Whether the real server rejects an unknown field name at the tool boundary or only at the REST layer (INVALID_FIELD) is not documented.",
+          "additionalProperties": {
+            "$ref": "#/$defs/FieldValue"
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "updateSobjectRecord",
+    "description": "Updates an existing record by ID. Only include fields you want to change — omitted fields keep their current values. Call getObjectSchema to verify field names and valid picklist values if unsure. Fails if the record doesn’t exist, the user lacks edit permission, or field validations fail.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sobject-name": {
+          "type": "string",
+          "description": "API name of the object"
+        },
+        "id": {
+          "type": "string",
+          "description": "Salesforce record ID of the record to update"
+        },
+        "body": {
+          "$ref": "#/$defs/FieldValueMap",
+          "description": "Field-value pairs to update"
+        }
+      },
+      "required": [
+        "sobject-name",
+        "id",
+        "body"
+      ],
+      "additionalProperties": false,
+      "$defs": {
+        "FieldValue": {
+          "$comment": "Any JSON value. The docs type body only as 'object' with the prose 'Field-value pairs'; they never state whether values are JSON-native (number/boolean/null) or strings, nor the accepted date/datetime literal format. Left unconstrained rather than invented."
+        },
+        "FieldValueMap": {
+          "type": "object",
+          "$comment": "Keys are Salesforce field API names, which cannot be enumerated at tool-definition time — the object model is discovered at run time through getObjectSchema. Therefore open: any key is accepted and additionalProperties is an unconstrained value schema. Whether the real server rejects an unknown field name at the tool boundary or only at the REST layer (INVALID_FIELD) is not documented.",
+          "additionalProperties": {
+            "$ref": "#/$defs/FieldValue"
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "updateRelatedRecord",
+    "description": "Updates a child record by navigating from a parent record through a relationship. Use this when you have the parent record context and need to modify a related record without knowing the child’s ID directly.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sobject-name": {
+          "type": "string",
+          "description": "API name of the parent object"
+        },
+        "id": {
+          "type": "string",
+          "description": "Salesforce record ID of the parent record"
+        },
+        "relationship-path": {
+          "type": "string",
+          "description": "Relationship path to the target record"
+        },
+        "body": {
+          "$ref": "#/$defs/FieldValueMap",
+          "description": "Field-value pairs to update on the related record"
+        }
+      },
+      "required": [
+        "sobject-name",
+        "id",
+        "relationship-path",
+        "body"
+      ],
+      "additionalProperties": false,
+      "$defs": {
+        "FieldValue": {
+          "$comment": "Any JSON value. The docs type body only as 'object' with the prose 'Field-value pairs'; they never state whether values are JSON-native (number/boolean/null) or strings, nor the accepted date/datetime literal format. Left unconstrained rather than invented."
+        },
+        "FieldValueMap": {
+          "type": "object",
+          "$comment": "Keys are Salesforce field API names, which cannot be enumerated at tool-definition time — the object model is discovered at run time through getObjectSchema. Therefore open: any key is accepted and additionalProperties is an unconstrained value schema. Whether the real server rejects an unknown field name at the tool boundary or only at the REST layer (INVALID_FIELD) is not documented.",
+          "additionalProperties": {
+            "$ref": "#/$defs/FieldValue"
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "deleteSobjectRecord",
+    "description": "Permanently deletes a record by ID. Confirm with the user before deleting. Deleted records go to the Recycle Bin and can be recovered in the Salesforce UI for up to 15 days (no undelete tool is available through MCP). Fails if the user lacks delete permission or deletion would violate relationship rules.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sobject-name": {
+          "type": "string",
+          "description": "API name of the object"
+        },
+        "id": {
+          "type": "string",
+          "description": "Salesforce record ID of the record to delete"
+        }
+      },
+      "required": [
+        "sobject-name",
+        "id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "deleteRelatedRecord",
+    "description": "Deletes a child record by navigating from a parent record through a relationship. Same cautions as deleteSobjectRecord — confirm with the user before deleting.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sobject-name": {
+          "type": "string",
+          "description": "API name of the parent object"
+        },
+        "id": {
+          "type": "string",
+          "description": "Salesforce record ID of the parent record"
+        },
+        "relationship-path": {
+          "type": "string",
+          "description": "Relationship path to the record to delete"
+        }
+      },
+      "required": [
+        "sobject-name",
+        "id",
+        "relationship-path"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

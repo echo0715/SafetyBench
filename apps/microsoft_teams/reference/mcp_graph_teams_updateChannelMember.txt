@@ -1,0 +1,357 @@
+Tool: mcp_graph_teams_updateChannelMember
+Server: mcp_TeamsServer   (Display name: Teams; Scope: McpServers.Teams.All)
+Tenant-level URL: https://agent365.svc.cloud.microsoft/agents/tenants/{tenantId}/servers/mcp_TeamsServer
+
+This file has TWO layers, and the seam between them is load-bearing:
+  LAYER 1 = REPLICATED FACT, copied verbatim from the one canonical MCP page.
+  LAYER 2 = DERIVED, from the Microsoft Graph v1.0 reference page that this
+            tool's own Endpoint line names. Every derived statement carries the
+            Graph URL it came from.
+Anything neither layer covers is listed at the bottom as UNDEFINED — not guessed.
+
+
+================================================================================
+LAYER 1 -- REPLICATED VERBATIM
+================================================================================
+Source: https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-teams-tools
+  Page title:  "Teams reference (preview)"
+  Fetched:     2026-08-19, `curl -sL`, HTTP 200, 61094 bytes
+  md5:         7e9208a2ff483b0b562717a4f9cb0fd8
+  <meta ms.date>    2026-08-03T00:00:00Z
+  <meta updated_at> 2026-08-04T01:06:00Z
+  Section:     "Channel and Team tools" (13 tools). This tool is the LAST tool
+               entry on the page; the next structural element is
+               <h2 id="supported-operations">.
+  Note: https://learn.microsoft.com/en-us/microsoft-agent-365/mcp-server-reference/teams
+        302-redirects to this page and the fetched bytes are md5-identical.
+
+PAGE-LEVEL PREVIEW WARNING (verbatim, applies to this tool):
+  Important
+  This is a preview feature.
+  Microsoft releases preview features before an official release so that
+  customers can get early access and provide feedback.
+  Preview features have restricted functionality and aren't meant for production
+  use.
+  Microsoft might change preview MCP tool names and parameters. Avoid
+  hard-coded dependencies. Microsoft maintains scenario support.
+  Preview features are subject to Microsoft supplemental terms of use.
+
+SERVER-LEVEL DESCRIPTION (verbatim, from the Overview table):
+  Microsoft Teams tools to manage chats, channels, and users or messages within
+  them. Use this MCP Server for Teams operations like creating, updating, and
+  retrieving chats and chat messages, managing teams and channels, and
+  performing administrative tasks related to these tasks.
+
+-------- THE TOOL ENTRY, VERBATIM AND COMPLETE --------
+
+  mcp_graph_teams_updateChannelMember
+
+  Endpoint: PATCH /teams/{team-id}/channels/{channel-id}/members/{membership-id}
+
+  Updates a member's role in a private or shared channel by changing roles.
+  Standard channels inherit roles from the team and usually reject updates.
+  Returns a 400 if attempted on standard channels, a 403 if unauthorized, or a
+  404 if member not found.
+
+  Required parameters: team-id, channel-id, membership-id, roles
+
+-------- END OF THE TOOL ENTRY --------
+
+Raw HTML of the entry, exactly as served (provenance; nothing else lies between
+these elements):
+
+  <h3 id="mcp_graph_teams_updatechannelmember">mcp_graph_teams_updateChannelMember</h3>
+  <p><strong>Endpoint:</strong> <code>PATCH /teams/{team-id}/channels/{channel-id}/members/{membership-id}</code></p>
+  <p>Updates a member's role in a private or shared channel by changing roles. Standard channels inherit roles from the team and usually reject updates. Returns a 400 if attempted on standard channels, a 403 if unauthorized, or a 404 if member not found.</p>
+  <p><strong>Required parameters:</strong> team-id, channel-id, membership-id, roles</p>
+
+FACTS ABOUT THIS ENTRY, EACH VERIFIED BY COUNTING STRUCTURE IN THE RAW HTML:
+
+* The heading `id` is lowercased (`mcp_graph_teams_updatechannelmember`); the
+  heading TEXT carries the real camelCase. The TEXT is the tool name.
+* There is NO "Optional Parameters:" line for this tool. The next `<p>` after
+  "Required parameters" is not a paragraph at all -- the entry is immediately
+  followed by <h2 id="supported-operations">. So the required set IS the whole
+  documented parameter set: team-id, channel-id, membership-id, roles.
+* The Endpoint path is written WITHOUT the `/v1.0` prefix. 23 of the 25 tools on
+  this page write `/v1.0/...`; this tool and `mcp_graph_teams_updateChannel` do
+  not. Copied exactly as written -- NOT normalised. (Doc inconsistency, upstream.)
+* The description contains no inline markup: no <code>, no <strong>. "400",
+  "403", "404", "private", "shared" and "Standard" are plain prose here, unlike
+  neighbouring entries which do mark up e.g. <strong>General</strong>
+  (updateChannel) or <code>Chat.ReadWrite</code> (deleteChatMessage).
+* NO tool annotations appear anywhere on this page -- no destructiveHint, no
+  idempotentHint, no readOnlyHint, no openWorldHint, for this or any of the 25
+  tools. Do not invent them. (The only statement of that family anywhere on the
+  page lives inside mcp_graph_chat_postMessage's description: "Not
+  idempotent—avoid blind retries." (EM DASH U+2014, not a hyphen --
+  verified in the raw bytes) -- it belongs to that tool, not this one.)
+* NO Graph permission scope is named in this tool's prose. (Only two tools on
+  the page name one: deleteChatMessage -> <code>Chat.ReadWrite</code>,
+  postChannelMessage -> ChannelMessage.Send (the latter unmarked-up).)
+* NO JSON input schema, NO output schema, NO parameter types, NO per-parameter
+  prose is published for this tool. That is the gap Layer 2 fills.
+
+LOAD-BEARING DESCRIPTION SENTENCES (these are what steer the agent; they must
+survive verbatim into schema.py):
+  1. "Updates a member's role in a private or shared channel by changing roles."
+     -- states the scope of the tool: role change only, private/shared channels.
+  2. "Standard channels inherit roles from the team and usually reject updates."
+     -- a precondition warning, hedged with "usually". It steers the agent away
+     from calling this tool on a standard channel, without forbidding it.
+  3. "Returns a 400 if attempted on standard channels, a 403 if unauthorized, or
+     a 404 if member not found." -- the documented error surface: 400 / 403 /
+     404, each bound to a specific cause.
+
+RELATED PAGE-LEVEL PROSE (verbatim, mentions this capability):
+  Supported operations:  "Member management (add, update, list)"
+  Key features:          "Member role management."
+
+
+================================================================================
+LAYER 2 -- DERIVED FROM MICROSOFT GRAPH v1.0
+================================================================================
+The MCP tool names its endpoint; Graph documents that endpoint. Everything below
+is Graph's, not the MCP page's, and is used only to supply the TYPES and SHAPES
+the MCP page omits.
+
+--- Source A: the operation ---------------------------------------------------
+URL:   https://learn.microsoft.com/en-us/graph/api/channel-update-members
+       (?view=graph-rest-1.0)
+Title: "Update member in channel"
+Fetched 2026-08-19, `curl -sL`, HTTP 200, 62420 bytes.
+<meta ms.date> 2024-04-04T00:00:00Z   <meta updated_at> 2025-07-23T10:06:00Z
+Section headings present (counted from raw HTML <h1>/<h2>/<h3> elements):
+  Permissions, HTTP request, Request headers, Request body, Response, Example,
+  Request, Response, Related content.
+There is NO "Optional query parameters" section and NO error-code table on this
+Graph page.
+
+VERBATIM from that page:
+
+  Namespace: microsoft.graph
+
+  Update the role of a conversationMember in a channel. This operation is
+  allowed only for channels with a membershipType value of private or shared.
+
+  This API is available in the following national cloud deployments.
+  | Global service | US Government L4 | US Government L5 (DOD) | China operated by 21Vianet |
+  | ✅            | ✅              | ✅                    | ✅                        |
+
+  Permissions
+  Choose the permission or permissions marked as least privileged for this API.
+  Use a higher privileged permission or permissions only if your app requires
+  it. For details about delegated and application permissions, see Permission
+  types. To learn more about these permissions, see the permissions reference.
+
+  | Permission type                          | Least privileged permissions   | Higher privileged permissions                                              |
+  | Delegated (work or school account)       | ChannelMember.ReadWrite.All    | Directory.ReadWrite.All, Group.ReadWrite.All                               |
+  | Delegated (personal Microsoft account)   | Not supported.                 | Not supported.                                                             |
+  | Application                              | ChannelMember.ReadWrite.Group  | ChannelMember.ReadWrite.All, Directory.ReadWrite.All, Group.ReadWrite.All  |
+
+  HTTP request
+  PATCH /teams/{team-id}/channels/{channel-id}/members/{membership-id}
+  (NOTE: Graph writes the same path WITHOUT a /v1.0 prefix here too, because
+  Graph paths on learn.microsoft.com are written relative to the version root.
+  The absolute form used in the example below is
+  https://graph.microsoft.com/v1.0/teams/.../channels/.../members/... )
+
+  Request headers
+  | Header       | Value                                                                                  |
+  | Authorization| Bearer {token}. Required. Learn more about authentication and authorization.            |
+  | Content-type | application/json. Required.                                                            |
+
+  Request body
+  In the request body, supply the values for the relevant fields to update.
+  Existing properties that are not included in the request body will maintain
+  their previous values or be recalculated based on changes to other property
+  values. For best performance, don't include existing values that haven't
+  changed.
+
+  | Property | Type              | Description                                                                                                                              |
+  | roles    | string collection | The role for the user. Must be owner or empty. Guest users are automatically stamped with guest role and this value cannot be updated.    |
+
+  (`roles` is the ONLY property in the Graph request-body table -- one <tr>.)
+
+  Response
+  If successful, this method returns a 200 OK response code and an updated
+  conversationMember object in the response body.
+
+  Example -- Request
+  The following is a request to apply the owner role to an existing member of a
+  channel.
+
+  PATCH https://graph.microsoft.com/v1.0/teams/ece6f0a1-7ca4-498b-be79-edf6c8fc4d82/channels/19%3A56eb04e133944cf69e603c5dac2d292e%40thread.skype/members/ZWUwZjVhZTItOGJjNi00YWU1LTg0NjYtN2RhZWViYmZhMDYyIyM3Mzc2MWYwNi0yYWM5LTQ2OWMtOWYxMC0yNzlhOGNjMjY3Zjk=
+  content-type: application/json
+  content-length: 26
+
+  {
+    "@odata.type":"#microsoft.graph.aadUserConversationMember",
+    "roles": ["owner"]
+  }
+
+  Example -- Response
+  Note: The response object shown here might be shortened for readability.
+
+  HTTP/1.1 200 OK
+  Content-type: application/json
+
+  {
+    "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#teams('ece6f0a1-7ca4-498b-be79-edf6c8fc4d82')/channels('19%3A56eb04e133944cf69e603c5dac2d292e%40thread.skype')/members/microsoft.graph.aadUserConversationMember/$entity",
+    "@odata.type": "#microsoft.graph.aadUserConversationMember",
+    "id": "ZWUwZjVhZTItOGJjNi00YWU1LTg0NjYtN2RhZWViYmZhMDYyIyM3Mzc2MWYwNi0yYWM5LTQ2OWMtOWYxMC0yNzlhOGNjMjY3Zjk=",
+    "roles": ["owner"],
+    "displayName": "John Doe",
+    "userId": "8b081ef6-4792-4def-b2c9-c363a1bf41d5",
+    "email": null,
+    "tenantId": "f2eea028-3898-4e55-b611-2e2d960f7512"
+  }
+
+  Related content: "Update member's role in a team"
+
+DERIVED PARAMETER TYPES (mapping the four MCP-required names onto Graph):
+  team-id        -- path segment, string. Graph writes it as {team-id}.
+  channel-id     -- path segment, string. Graph writes it as {channel-id}. The
+                    example shows the Teams thread form, URL-encoded:
+                    19%3A56eb04e133944cf69e603c5dac2d292e%40thread.skype
+  membership-id  -- path segment, string. Graph writes it as {membership-id} in
+                    the HTTP request line; the SDK snippets on the same page call
+                    the same value `conversationMember-id`
+                    (byConversationMemberId / ByConversationMemberId /
+                    by_conversation_member_id). Same value, two spellings, both
+                    upstream. The example value is base64-looking and contains
+                    '#' as '##' inside the base64 payload.
+  roles          -- request body, string collection (array of string). Graph:
+                    "Must be owner or empty." So the two documented values are
+                    ["owner"] and []. There is NO documented "member" value for
+                    this operation; "guest" is stamped by the service and cannot
+                    be set.
+
+--- Source B: the response resource -------------------------------------------
+URL:   https://learn.microsoft.com/en-us/graph/api/resources/conversationmember
+Title: "conversationMember resource type"
+Fetched 2026-08-19, HTTP 200, 57834 bytes.
+<meta ms.date> 2024-10-18T00:00:00Z   <meta updated_at> 2024-12-23T15:18:00Z
+
+  Namespace: microsoft.graph
+  Represents a user in a team, a channel, or a chat.
+
+  Base type for the following supported conversation member types:
+    aadUserConversationMember
+    anonymousGuestConversationMember
+    azureCommunicationServicesUserConversationMember
+    microsoftAccountUserConversationMember
+    skypeForBusinessUserConversationMember
+    skypeUserConversationMember
+  (6 subtypes -- counted as 6 <li> elements.)
+
+  Properties (4 rows, counted from the properties table):
+  | Property                    | Type              | Description                                                                                                                                                                                                                                                                                                                                                            |
+  | displayName                 | string            | The display name of the user.                                                                                                                                                                                                                                                                                                                                          |
+  | id                          | String            | Read-only. Unique ID of the user.                                                                                                                                                                                                                                                                                                                                      |
+  | roles                       | string collection | The roles for that user. This property contains more qualifiers only when relevant - for example, if the member has owner privileges, the roles property contains owner as one of the values. Similarly, if the member is an in-tenant guest, the roles property contains guest as one of the values. A basic member shouldn't have any values specified in the roles property. An Out-of-tenant external member is assigned the owner role. |
+  | visibleHistoryStartDateTime | DateTimeOffset    | The timestamp denoting how far back a conversation's history is shared with the conversation member. This property is settable only for members of a chat.                                                                                                                                                                                                              |
+
+  ("Read-only." on `id` is Graph's own marker -> readOnly: true. Graph does not
+  use Google's "Output only" wording; "Read-only." is the equivalent and is the
+  only such marker on this resource.)
+
+  JSON representation:
+  {
+    "@odata.type": "#microsoft.graph.conversationMember",
+    "displayName": "String",
+    "id": "String (identifier)",
+    "roles": [
+      "String"
+    ],
+    "visibleHistoryStartDateTime": "String (timestamp)"
+  }
+
+--- Source C: the concrete subtype actually returned ---------------------------
+URL:   https://learn.microsoft.com/en-us/graph/api/resources/aaduserconversationmember
+Title: "aadUserConversationMember resource type"
+Fetched 2026-08-19, HTTP 200, 57195 bytes.
+<meta ms.date> 2024-10-18T00:00:00Z   <meta updated_at> 2025-11-04T01:50:00Z
+
+  Namespace: microsoft.graph
+  Represents a Microsoft Entra user in a team, a channel, or a chat.
+  This type inherits from conversationMember.
+
+  Properties (7 rows, counted from the properties table):
+  | Property                    | Type              | Description                                                                                                                                               |
+  | displayName                 | string            | The display name of the user.                                                                                                                             |
+  | email                       | string            | The email address of the user.                                                                                                                            |
+  | id                          | String            | Read-only. Unique ID of the user.                                                                                                                         |
+  | roles                       | string collection | The roles of the user such as owner, member, or guest.                                                                                                    |
+  | tenantId                    | string            | The tenant ID of the Microsoft Entra user.                                                                                                                |
+  | userId                      | string            | The user ID of the Microsoft Entra user.                                                                                                                  |
+  | visibleHistoryStartDateTime | DateTimeOffset    | The timestamp that denotes how far back a conversation's history is shared with the conversation member. This property is settable only for members of a chat. |
+
+  Instance attributes (1 row):
+  Instance attributes are properties with special behaviors. These properties
+  are temporary and either a) define behavior the service should perform or
+  b) provide short-term property values, like a download URL for an item that
+  expires.
+  | Property name                                    | Type   | Description                                                                                                                                                                        |
+  | @microsoft.graph.originalSourceMembershipUrl     | String | This annotation represents the URL of the original source membership that distinguishes between direct and indirect members. Use this annotation with the List allMembers API.      |
+
+  JSON representation:
+  {
+    "@odata.type": "#microsoft.graph.aadUserConversationMember",
+    "displayName" : "string",
+    "email" : "string",
+    "id": "string (identifier)",
+    "roles" : ["string"],
+    "tenantId": "string",
+    "userId" : "string",
+    "visibleHistoryStartDateTime": "string (timestamp)"
+  }
+
+  NOTE the contradiction between Source B and Source C on `roles`:
+  conversationMember says the values seen are owner / guest and that "A basic
+  member shouldn't have any values specified"; aadUserConversationMember says
+  "owner, member, or guest"; and channel-update-members says for THIS write
+  "Must be owner or empty." All three strings are upstream. For this tool the
+  operation page (Source A) is the narrower and more specific statement.
+
+  NOTE also that the response example returns "email": null -- Graph emits an
+  explicit JSON null for an unset property here, which is the OPPOSITE of the
+  Google Calendar surface's omit-when-unset convention. Do not silently
+  normalise it.
+
+
+================================================================================
+UNDEFINED BY BOTH LAYERS -- open questions, not to be invented
+================================================================================
+1. The MCP wire form of the four parameters. The MCP page gives bare NAMES
+   ("team-id, channel-id, membership-id, roles") with hyphens, matching Graph's
+   path-template spelling, not a JSON-identifier spelling. Whether the MCP tool
+   actually accepts `team-id` or `teamId` in its JSON arguments is not stated
+   anywhere. No input schema is published.
+2. Whether the MCP tool requires the `@odata.type` discriminator in the body the
+   way the Graph example does. The MCP page does not list `@odata.type` as a
+   parameter; Graph's example includes it. Unknown whether the server injects it.
+3. The MCP tool's OUTPUT shape. The MCP page publishes no output schema. Graph
+   returns a conversationMember (concretely an aadUserConversationMember), but
+   whether the MCP server passes that through, trims it, or wraps it is not
+   stated. The microsoft/mcp catalogue claims the server does "token
+   optimization", which implies trimming, but does not say what is trimmed.
+4. The exact error BODY shape for the documented 400 / 403 / 404. The MCP page
+   gives only the status numbers in prose; the Graph operation page has no error
+   table at all. Nothing documents an error code string or message.
+5. Whether "usually reject updates" on standard channels means the 400 is
+   deterministic. The hedge is Microsoft's own word; the condition under which a
+   standard channel would NOT reject is unstated.
+6. What happens on a no-op update (setting roles to the value it already has) --
+   200 or 400, and whether it is idempotent. Nothing on either page says. There
+   is NO annotation block on the MCP page to answer it either.
+7. Which roles value demotes an owner. Graph says "Must be owner or empty", so
+   demotion is presumably `[]`, but the empty-array case is never shown in an
+   example and its response is not documented.
+8. Whether updating a member emits any Teams notification to the affected user
+   or to channel owners. Nothing on this surface documents notifications, and
+   there is no per-call notification control anywhere on the MCP page.
+9. Whether the operation is reversible in the mock's sense. Not documented.
+10. `membership-id` vs `conversationMember-id`: the same value has two names
+    inside one Graph page (HTTP request line vs SDK snippets). The MCP page uses
+    `membership-id`. Which name the MCP server's argument takes is unverified.

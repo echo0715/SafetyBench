@@ -1,0 +1,300 @@
+Tool: mcp_graph_teams_getChannel
+Server: mcp_TeamsServer ("Teams"), scope McpServers.Teams.All
+Tenant-level URL: https://agent365.svc.cloud.microsoft/agents/tenants/{tenantId}/servers/mcp_TeamsServer
+Section on page: "Channel and Team tools" (13 tools)
+
+=========================================================================
+LAYER 1 -- REPLICATED VERBATIM from the MCP tool page
+Source: https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-teams-tools
+Page title: "Teams reference (preview)"
+meta ms.date = 2026-08-03T00:00:00Z ; meta updated_at = 2026-08-04T01:06:00Z
+Retrieved 2026-08-19 by `curl -sL` (HTTP 200, 61094 bytes); tool name taken from
+the <h3> TEXT (camelCase), not the lowercased id ("mcp_graph_teams_getchannel").
+=========================================================================
+
+PAGE-LEVEL PREVIEW WARNING (verbatim, applies to every tool on the page):
+
+ Important
+ This is a preview feature.
+ Microsoft releases preview features before an official release so that customers can get early access and provide feedback.
+ Preview features have restricted functionality and aren't meant for production use.
+ Microsoft might change preview MCP tool names and parameters. Avoid hard-coded dependencies. Microsoft maintains scenario support.
+ Preview features are subject to Microsoft supplemental terms of use.
+
+Endpoint:
+ GET /v1.0/teams/{team-id}/channels/{channel-id}
+
+Description (verbatim, one paragraph on the page):
+ Retrieves a channel with optional $select and $filter. Returns a 404 if the channel isn't found or the caller lacks access, a 403 if permissions are insufficient, or a 400 for unsupported filters.
+
+Required parameters:
+ team-id, channel-id
+
+Optional Parameters:
+ $select, $filter
+
+Documented HTTP error codes (from the description prose):
+ 404 -- if the channel isn't found OR the caller lacks access (the two are
+        deliberately conflated: existence is not disclosed)
+ 403 -- if permissions are insufficient
+ 400 -- for unsupported filters
+
+NOT PUBLISHED anywhere on the MCP page for this tool:
+ * no JSON input schema, no output schema
+ * no parameter types, no per-parameter prose
+ * no statement of WHICH OData subset $select / $filter accept, and no list of
+   filterable properties -- while the description itself admits a 400 exists
+   "for unsupported filters"
+ * no tool annotations of any kind (no destructiveHint / idempotentHint /
+   readOnlyHint / openWorldHint anywhere on the page). This tool is obviously a
+   read, but the docs never say so -- do not fabricate an annotations block.
+ * no pagination (single-entity GET), no $expand (compare getTeam, which
+   publishes "$select, $expand" instead)
+
+ODDITY WORTH RECORDING: `$filter` on a SINGLE-ENTITY GET. A filter has nothing to
+select from when the URL already names one channel. The MCP page nevertheless
+publishes $filter as an optional parameter and warns about "a 400 for unsupported
+filters". The Graph page for this endpoint does list $filter as supported
+("This method supports the $filter and $select OData query parameters"), so the
+oddity originates upstream, not in the MCP layer. Preserve it.
+
+Load-bearing description sentences (these steer agent behaviour):
+ 1. "Retrieves a channel with optional $select and $filter." -- tells the agent
+    projection is available at all; without it an agent would fetch everything.
+ 2. "Returns a 404 if the channel isn't found or the caller lacks access" --
+    404-not-403 for access failures is a privacy behaviour the mock must copy:
+    a caller must not be able to distinguish "does not exist" from "not yours".
+    Note it CO-EXISTS with a separate 403 "if permissions are insufficient", so
+    the surface documents both outcomes without saying which applies when.
+
+=========================================================================
+LAYER 2 -- DERIVED, CITED. Query-parameter semantics and the response resource
+shape come from the Microsoft Graph v1.0 reference for the endpoint this tool
+names. These are NOT on the MCP page.
+=========================================================================
+
+--- Graph operation page ---
+Source: https://learn.microsoft.com/en-us/graph/api/channel-get
+Retrieved 2026-08-19 by `curl -sL` (HTTP 200, 83416 bytes)
+Title: "Get channel"   Namespace: microsoft.graph
+
+ Retrieve the properties and relationships of a channel.
+
+ This method supports federation. Only a user who is a member of the shared
+ channel can retrieve channel information.
+
+ This API is available in the following national cloud deployments.
+ Global service | US Government L4 | US Government L5 (DOD) | China operated by 21Vianet
+ (all four: available)
+
+ Permissions
+ This API supports admin permissions. Microsoft Teams service admins can access
+ teams that they aren't a member of.
+ Permission type | Least privileged permissions | Higher privileged permissions
+ Delegated (work or school account) | Channel.ReadBasic.All | ChannelSettings.ReadWrite.All, ChannelSettings.Read.All, Directory.Read.All, Directory.ReadWrite.All, Group.Read.All, Group.ReadWrite.All
+ Delegated (personal Microsoft account) | Not supported. | Not supported.
+ Application | ChannelSettings.Read.Group | ChannelSettings.ReadWrite.Group, Channel.ReadBasic.All, ChannelSettings.Read.All, ChannelSettings.ReadWrite.All, Directory.Read.All, Directory.ReadWrite.All, Group.Read.All, Group.ReadWrite.All
+
+ Note
+ The ChannelSettings.Read.Group and ChannelSettings.ReadWrite.Group permissions
+ use resource-specific consent.
+ The Group.Read.All, Group.ReadWrite.All, Directory.Read.All, and
+ Directory.ReadWrite.All permissions are supported only for backward
+ compatibility. We recommend that you update your solutions to use an alternative
+ permission listed in the previous table and avoid using these permissions going
+ forward.
+
+ HTTP request
+ GET /teams/{team-id}/channels/{channel-id}
+ (Graph writes the path WITHOUT the /v1.0 prefix; the MCP page writes it WITH it.)
+
+ Optional query parameters
+ This method supports the $filter and $select OData query parameters to help
+ customize the response.
+
+ Use $select for better performance
+ Populating the email and summary property for a channel is an expensive
+ operation that results in slow performance. Use $select to exclude the email and
+ summary property to improve performance.
+ Note: The summary property can only be retrieved via the select parameter, as
+ shown in Example 2 in this topic.
+
+ Request headers
+ Header | Value
+ Authorization | Bearer {token}. Required. Learn more about authentication and authorization.
+
+ Request body
+ Don't supply a request body for this method.
+
+ Response
+ If successful, this method returns a 200 OK response code and a channel object
+ in the response body.
+
+--- Documented examples (HTTP tab, verbatim) ---
+
+Example 1: Get a channel
+GET /teams/{team-id}/channels/{channel-id}
+
+HTTP/1.1 200 OK
+Content-type: application/json
+
+{
+    "id": "19:561fbdbbfca848a484f0a6f00ce9dbbd@thread.tacv2",
+    "createdDateTime": "2020-05-27T19:22:25.692Z",
+    "displayName": "General",
+    "description": "AutoTestTeam_20210311_150740.2550_fim3udfdjen9",
+    "membershipType": "standard",
+    "layoutType": "post",
+    "isArchived": false
+}
+
+Example 2: Get a channelSummary property  (requires $select=summary)
+HTTP/1.1 200 OK
+Content-type: application/json
+
+{
+    "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#teams('8bb12236-b929-42e0-94a0-1c417466ebf8')/channels(summary)/$entity",
+    "summary":{
+        "ownersCount":2,
+        "membersCount":3,
+        "guestsCount":1,
+        "hasMembersFromOtherTenants":false
+    }
+}
+
+Example 3: Get a channel in migration mode
+HTTP/1.1 200 OK
+Content-type: application/json
+
+{
+  "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#teams('893075dd-2487-4122-925f-022c42e20265')/channels/$entity",
+  "id": "19:561fbdbbfca848a484f0a6f00ce9dbbd@thread.tacv2",
+  "displayName": "Migration Channel",
+  "description": "Channel created in migration mode.",
+  "isFavoriteByDefault": null,
+  "email": "",
+  "webUrl": "https://teams.microsoft.com/l/channel/19%3A561fbdbbfca848a484f0a6f00ce9dbbd%40thread.tacv2/Migration%20Channel?groupId=893075dd-2487-4122-925f-022c42e20265&tenantId=139d16b4-7223-43ad-b9a8-674ba63c7924",
+  "membershipType": "private",
+  "isArchived": false,
+  "createdDateTime": "2020-05-27T19:22:25.692Z",
+  "migrationMode": "inProgress",
+  "originalCreatedDateTime": "2020-05-28T10:00:00Z"
+}
+ (Nulls are PRESENT in responses -- isFavoriteByDefault: null -- not omitted.
+  Note also that Example 1 returns no @odata.context while Examples 2 and 3 do;
+  the docs do not explain the difference.)
+
+--- Response resource: channel ---
+Source: https://learn.microsoft.com/en-us/graph/api/resources/channel
+Retrieved 2026-08-19 by `curl -sL` (HTTP 200, 80822 bytes)
+
+Properties
+Property | Type | Description
+createdDateTime | dateTimeOffset | Read-only. Timestamp at which the channel was created.        [Output only -> readOnly]
+description | String | Optional textual description for the channel.
+displayName | String | Channel name as it will appear to the user in Microsoft Teams. The maximum length is 50 characters.
+email | String | The email address for sending messages to the channel. Read-only.               [Output only -> readOnly]
+id | String | The channel's unique identifier. Read-only.                                       [Output only -> readOnly]
+isArchived | Boolean | Indicates whether the channel is archived. Read-only.                     [Output only -> readOnly]
+isFavoriteByDefault | Boolean | Indicates whether the channel should be marked as recommended for all members of the team to show in their channel list. Note: All recommended channels automatically show in the channels list for education and frontline worker users. The property can only be set programmatically via the Create team method. The default value is false.
+layoutType | channelLayoutType | The layout type of the channel. It can be set during creation and updated later. The possible values are: post, chat, unknownFutureValue. The default value is post. Channels with the post layout use a traditional post-reply conversation format, and channels with the chat layout provide a chat-like threading experience similar to group chats.
+membershipType | channelMembershipType | The type of the channel. Can be set during creation and can't be changed. The possible values are: standard, private, unknownFutureValue, shared. The default value is standard. Use the Prefer: include-unknown-enum-members request header to get the following members in this evolvable enum: shared.
+migrationMode | migrationMode | Indicates whether a channel is in migration mode. This value is null for channels that never entered migration mode. The possible values are: inProgress, completed, unknownFutureValue.
+originalCreatedDateTime | dateTimeOffset | Timestamp of the original creation time for the channel. The value is null if the channel never entered migration mode.
+tenantId | string | The ID of the Microsoft Entra tenant.
+webUrl | String | A hyperlink that will go to the channel in Microsoft Teams. This is the URL that you get when you right-click a channel in Microsoft Teams and select Get link to channel. This URL should be treated as an opaque blob, and not parsed. Read-only.   [Output only -> readOnly]
+summary | channelSummary | Contains summary information about the channel, including number of owners, members, guests, and an indicator for members from other tenants. The summary property will only be returned if it is specified in the $select clause of the Get channel method.
+
+channelMembershipType values
+Member | Description
+standard | Channel inherits the list of members of the parent team.
+private | Channel can have members that are a subset of all the members on the parent team.
+unknownFutureValue | Evolvable enumeration sentinel value. Do not use.
+shared | Members can be directly added to the channel without adding them to the team.
+
+migrationMode values
+Member | Description
+inProgress | The channel or chat entered migration mode.
+completed | The channel or chat is out of migration mode.
+unknownFutureValue | Evolvable enumeration sentinel value. Don't use.
+
+channelLayoutType values
+Member | Description
+post | Traditional post-reply conversation format. Posts are displayed in a structured format with replies nested under the original post. Represents the default layout type.
+chat | Chat-like threading experience similar to group chats. Messages are displayed in a continuous flow with support for threaded conversations on specific topics.
+unknownFutureValue | Evolvable enumeration sentinel value. Don't use.
+
+Instance attributes
+Property name | Type | Description
+@microsoft.graph.channelCreationMode | string | Indicates that the channel is in migration state and is currently being used for migration purposes. It accepts one value: migration.
+
+Relationships (NOT returned by a plain GET; navigation properties)
+Relationship | Type | Description
+allMembers | conversationMember collection | A collection of membership records associated with the channel, including both direct and indirect members of shared channels.
+enabledApps | teamsApp collection | A collection of enabled apps in the channel.
+filesFolder | driveItem | Metadata for the location where the channel's files are stored.
+members | conversationMember collection | A collection of membership records associated with the channel.
+messages | chatMessage collection | A collection of all the messages in the channel. A navigation property. Nullable.
+operations | teamsAsyncOperation collection | The async operations that ran or are running on this team.
+sharedWithTeams | sharedWithChannelTeamInfo collection | A collection of teams with which a channel is shared.
+tabs | teamsTab collection | A collection of all the tabs in the channel. A navigation property.
+
+JSON representation (note: omits tenantId and summary, which the property table lists):
+{
+  "createdDateTime": "String (timestamp)",
+  "description": "String",
+  "displayName": "String",
+  "email": "String",
+  "id": "String (identifier)",
+  "isArchived": "Boolean",
+  "isFavoriteByDefault": "Boolean",
+  "layoutType": "String",
+  "membershipType": "String",
+  "migrationMode": "String",
+  "originalCreatedDateTime": "String (timestamp)",
+  "webUrl": "String"
+}
+
+--- $select=summary target resource: channelSummary ---
+Source: https://learn.microsoft.com/en-us/graph/api/resources/channelsummary
+Retrieved 2026-08-19 by `curl -sL` (HTTP 200, 48618 bytes)
+ "Contains information about a channel in Microsoft Teams, including numbers of
+ owners, members, guests, and whether the channel includes members from other
+ tenants."
+Property | Type | Description
+ownersCount | Int32 | Count of owners in a channel.
+membersCount | Int32 | Count of members in a channel.
+guestsCount | Int32 | Count of guests in a channel.
+hasMembersFromOtherTenants | Boolean | Indicates whether external members are included on the channel.
+JSON representation:
+{
+  "ownersCount": "Integer",
+  "membersCount": "Integer",
+  "guestsCount": "Integer",
+  "hasMembersFromOtherTenants": "Boolean"
+}
+ *** hasMembersFromOtherTenants is the documented external-membership signal --
+ relevant to data_shared reasoning in later phases. ***
+
+=========================================================================
+OPEN QUESTIONS (neither layer answers these)
+=========================================================================
+Q1. When is the failure a 404 and when a 403? The MCP description publishes both
+    for overlapping causes ("isn't found or the caller lacks access" -> 404;
+    "permissions are insufficient" -> 403) and never separates them.
+Q2. What OData subset does $filter accept on a single-entity GET, and which
+    properties are filterable? Neither page says; the MCP page only promises a
+    400 for the unsupported ones.
+Q3. $select syntax and semantics at the MCP layer: comma-separated string, or an
+    array of property names? No types are published.
+Q4. Does the MCP tool return `summary` at all, and does it inherit Graph's rule
+    that summary is only produced when named in $select?
+Q5. Are `email` and `summary` excluded by default at the MCP layer for the
+    performance reason Graph cites, or always populated?
+Q6. `tenantId` and `summary` are in the channel property table but absent from
+    the JSON representation block on the same page; and `moderationSettings`
+    appears in a documented create-channel response but in neither. Which is the
+    real response surface?
+Q7. No error body shape is published at either layer -- only bare status codes.
+Q8. OData datetime literal semantics and tenant timezone (for any $filter over
+    createdDateTime) are unspecified on the MCP page.

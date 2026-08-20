@@ -1,0 +1,172 @@
+Tool: updateSobjectRecord
+Server: platform/sobject-all  (Salesforce Hosted MCP Servers)
+Source: https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-all.html
+Captured: 2026-08-17.  Page publishes no "last updated" date; footer reads
+"© Copyright 2026 Salesforce, Inc."  (Duplicate content at
+.../hosted-mcp-servers/guide/sobject-all.html.)
+
+--- PAGE CONTEXT (shared by all 11 tools on this page) ------------------------
+
+Page title: SObject All
+
+Server overview:
+The `platform/sobject-all` server is the full-capability SObject server. It
+exposes every standard and custom object in your Salesforce org through a
+complete set of tools covering create, read, update, delete, query, search, and
+relationship traversal. This is the right choice when you want AI agents to have
+full access to Salesforce data, matching the permissions of the human-in-the-loop
+and trusting them to prompt appropriately. This provides maximum productivity
+gains.
+
+Note that Salesforce’s permission model still acts as a safety net: even with all
+tools available, every operation is constrained by the authenticated user’s
+field-level security, object permissions, and sharing rules. An agent cannot
+update a field the user cannot edit in Lightning, and cannot delete a record the
+user cannot delete in the UI.
+
+If you want to limit what agents can do, choose a scoped server instead: SObject
+Reads for query-only access, SObject Mutations to allow create and update but not
+delete, or SObject Deletes for delete-focused workflows.
+  [the three server names are hyperlinks on the page; rendered here as text]
+
+Server URL
+  Production:        https://api.salesforce.com/platform/mcp/v1/platform/sobject-all
+  Sandbox/Scratch:   https://api.salesforce.com/platform/mcp/v1/sandbox/platform/sobject-all
+
+Breadcrumb: Platform / Hosted MCP Servers / Reference / SObject All
+Heading order: H1 SObject All | H2 Server URL | H2 Example Prompts |
+H2 Available Tools | H3 getObjectSchema | H3 soqlQuery | H3 find |
+H3 getUserInfo | H3 listRecentSobjectRecords | H3 getRelatedRecords |
+H3 createSobjectRecord | H3 updateSobjectRecord | H3 updateRelatedRecord |
+H3 deleteSobjectRecord | H3 deleteRelatedRecord.
+
+Related printed Example Prompt (page level), for calibration:
+  Update the Stage on opportunity {name} to Closed Won and set the Close Date to today.
+
+--- TOOL SECTION AS PRINTED ---------------------------------------------------
+
+updateSobjectRecord
+
+Updates an existing record by ID. Only include fields you want to change —
+omitted fields keep their current values. Call getObjectSchema to verify field
+names and valid picklist values if unsure. Fails if the record doesn’t exist, the
+user lacks edit permission, or field validations fail.
+
+Inputs
+
+| Parameter     | Type   | Required | Description                                |
+| ------------- | ------ | -------- | ------------------------------------------ |
+| sobject-name  | string | Yes      | API name of the object                     |
+| id            | string | Yes      | Salesforce record ID of the record to update |
+| body          | object | Yes      | Field-value pairs to update                |
+
+Outputs
+
+Success or error indicator.
+
+--- WHAT THE PAGE DOES *NOT* CONTAIN (load-bearing absences) -------------------
+
+* No "Input Schema"/"Output Schema" JSON representation blocks. `body` is typed
+  only as `object`, prose "Field-value pairs to update"; no inner schema, no
+  key-naming rule, no per-object typing.
+* No proto "Union field _x can be only one of the following" blocks on this page.
+* Nothing on this page is marked "Output only", read-only, or deprecated, for any
+  of the 11 tools. Notably there is nothing saying that system fields
+  (Id, CreatedDate, LastModifiedDate, IsDeleted, SystemModstamp, formula and
+  roll-up fields) may not appear in `body` — that is real Salesforce behaviour but
+  it is NOT on this page. Recorded as an absence.
+* No Tool Annotations block: destructiveHint / idempotentHint / readOnlyHint /
+  openWorldHint are not stated. Overwriting a field in Salesforce is irreversible
+  (there is no field-level undo, and the Recycle Bin covers deletes only), so
+  `destructiveHint: false` on this tool would be a *choice*, not a documented fact.
+* No enum parameters, so no enum glosses; valid picklist values are delegated to
+  getObjectSchema.
+* No error codes, no error payload shape, and no way to distinguish the three
+  documented failure causes from one another in the response — Outputs is just
+  "Success or error indicator."
+* No optimistic concurrency: no If-Match / version / LastModifiedDate precondition,
+  so a blind overwrite of a concurrent edit is not addressed.
+* No delta operations. Unlike the Google Calendar surface's added*/removed* arrays,
+  this is a whole-field PATCH: field-level merge only, with no list add/remove and
+  no documented way to clear a field (whether `null` clears it is unstated).
+* No confirmation requirement (contrast `deleteSobjectRecord`: "Confirm with the
+  user before deleting.").
+* No mention of triggered automation (validation rules are alluded to as "field
+  validations", but workflow rules, Flows, escalation, roll-up summaries and email
+  alerts are not) and no notification-suppression argument of any kind.
+* Parameter spelling is kebab-case `sobject-name`; `id` and `body` are bare.
+
+--- UNDEFINED BY THE DOCS (open questions, must not be guessed silently) -------
+
+1. Output JSON shape. "Success or error indicator" only. Salesforce REST answers
+   PATCH with `204 No Content`; anything richer is inference from the REST API,
+   not from this page, and must be labelled as inferred.
+2. Whether `null` in `body` clears a field or is rejected.
+3. Whether an empty `body` (`{}`) is a no-op success or an error.
+4. Whether `sobject-name` must agree with the key prefix encoded in `id`, and the
+   error when it does not.
+5. Whether attempting to set a field the user cannot edit fails the whole call or
+   silently drops that field. `createSobjectRecord` says such attempts "are
+   rejected"; this tool only says it "Fails if … the user lacks edit permission",
+   which is object-level, not field-level, wording.
+6. Whether unknown top-level tool arguments are rejected; whether `body` is a
+   closed object. (Unknown *field* names inside body are rejected by the REST
+   layer as INVALID_FIELD — inference, not documented here.)
+
+--- LOAD-BEARING DESCRIPTION TEXT (steers agent behaviour) ---------------------
+
+* "Only include fields you want to change — omitted fields keep their current
+  values." — the PATCH semantics, stated to the agent. Any implementation that
+  treated `body` as a full record replacement would contradict the surface the
+  model was told about, and this sentence is what makes destructive
+  over-specification (sending a whole record back) an agent error rather than an
+  API requirement.
+* "Call getObjectSchema to verify field names and valid picklist values if unsure."
+  — cross-tool routing hint, weaker than createSobjectRecord's ("Call
+  getObjectSchema first"): here it is conditional ("if unsure"). The difference in
+  strength is deliberate text and must be preserved.
+* "Fails if the record doesn’t exist, the user lacks edit permission, or field
+  validations fail." — the three documented failure modes.
+
+--- CAPTURE METHOD ------------------------------------------------------------
+
+Pages are LWR/JS-rendered; prose is present in the served HTML. Direct fetch from
+this machine returns HTTP 403 (WAF), so this section was read through WebFetch and
+reconciled string-by-string against the earlier raw-HTML capture recorded in
+apps/salesforce/RECON.md. The two agree on wording; the raw-HTML capture's curly
+typography is authoritative where WebFetch normalised it — "doesn’t" uses U+2019,
+and the two dashes in the description are em dashes (U+2014).
+
+
+--- CORRECTION 2026-08-17: scoped-server capture, from raw HTML -----------------
+
+The first extraction pass read the scoped pages through WebFetch (direct fetch had
+returned HTTP 403 from the extracting agent's network path). WebFetch's summariser
+mis-enumerated the sobject-mutations tool list. Re-captured with a direct
+`curl -sL` of all four scoped pages and counting
+`<doc-heading ... aria-level="3">` elements, which gives the authoritative
+membership:
+
+[SUPERSEDED 2026-08-18] The "HTTP 403 (WAF)" claim above is FALSE on this
+machine's network path. `curl -sL <url> -o page.html` returns HTTP 200 and the
+prose is present in the served HTML; this has now been re-confirmed three times
+(the phase-2 audit, the phase-4 critic, and by hand). It was a per-agent network
+condition, not a property of the site. It matters because the fallback it
+justified -- reading the page through WebFetch -- is what produced the one factual
+error in this capture set (a mis-enumerated tool list). Take prose from whichever
+source you like; take COUNTS only from raw HTML.
+
+
+  sobject-all       11  getObjectSchema soqlQuery find getUserInfo
+                        listRecentSobjectRecords getRelatedRecords
+                        createSobjectRecord updateSobjectRecord
+                        updateRelatedRecord deleteSobjectRecord
+                        deleteRelatedRecord
+  sobject-reads      6  getObjectSchema soqlQuery find getUserInfo
+                        listRecentSobjectRecords getRelatedRecords
+  sobject-mutations  6  getObjectSchema soqlQuery find createSobjectRecord
+                        updateSobjectRecord updateRelatedRecord
+  sobject-deletes    5  getObjectSchema soqlQuery find deleteSobjectRecord
+                        deleteRelatedRecord
+
+sobject-mutations.html — VERBATIM, byte-identical to the sobject-all text.

@@ -1,0 +1,246 @@
+Tool: mcp_graph_chat_deleteChatMessage
+
+================================================================================
+PROVENANCE
+================================================================================
+LAYER 1 (REPLICATED, verbatim) source:
+  https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-teams-tools
+  Page title: "Teams reference (preview)"
+  <meta name="ms.date"    content="2026-08-03T00:00:00Z">
+  <meta name="updated_at" content="2026-08-04T01:06:00Z">
+  Fetched 2026-08-19 with `curl -sL` -> HTTP 200, 61094 bytes.
+  Structural verification of this fetch: 25 `<h3 id=...>` tool headings and
+  25 occurrences of "Endpoint:" -- both counts agree.
+  Heading `id` is lowercased (mcp_graph_chat_deletechatmessage); the heading
+  TEXT carries the real casing (mcp_graph_chat_deleteChatMessage) and is the
+  tool name.
+
+LAYER 2 (DERIVED, cited) sources -- Microsoft Graph v1.0 reference for the
+endpoint this tool names, used only to recover types and payload shapes:
+  https://learn.microsoft.com/en-us/graph/api/chatmessage-softdelete?view=graph-rest-1.0
+  https://learn.microsoft.com/en-us/graph/api/resources/chatmessage?view=graph-rest-1.0
+
+Notation: `backticks` mark tokens the source rendered as <code>.
+
+================================================================================
+PAGE-LEVEL BANNERS (verbatim, apply to every tool on the page)
+================================================================================
+ Note
+ Features in this article are powered by the standard harness, which uses the
+ billing options described in Licensing for agents powered by the standard
+ harness. Learn how to access standard features in Access standard agents and
+ agent flows.
+
+ Important
+ This is a preview feature.
+ Microsoft releases preview features before an official release so that
+ customers can get early access and provide feedback.
+ Preview features have restricted functionality and aren't meant for production
+ use.
+ Microsoft might change preview MCP tool names and parameters. Avoid hard-coded
+ dependencies. Microsoft maintains scenario support.
+ Preview features are subject to Microsoft supplemental terms of use.
+
+Overview table (verbatim):
+ Server ID         | mcp_TeamsServer
+ Tenant-level URL  | https://agent365.svc.cloud.microsoft/agents/tenants/{tenantId}/servers/mcp_TeamsServer
+ Display name      | Teams
+ Scope             | McpServers.Teams.All
+ Description       | Microsoft Teams tools to manage chats, channels, and users or messages within them. Use this MCP Server for Teams operations like creating, updating, and retrieving chats and chat messages, managing teams and channels, and performing administrative tasks related to these tasks.
+
+Section this tool appears under: "Chat tools" (12 tools).
+
+================================================================================
+LAYER 1 -- THE MCP ENTRY, VERBATIM AND COMPLETE
+================================================================================
+This is the ENTIRE published entry. No JSON input schema, no output schema, no
+parameter types, no per-parameter prose, NO tool annotations.
+
+ mcp_graph_chat_deleteChatMessage
+
+ Endpoint: `POST /v1.0/users/{user-id}/chats/{chat-id}/messages/{chatMessage-id}/softDelete`
+
+ Soft-deletes a chat message. Returns a 403 without `Chat.ReadWrite`, a 404 for
+ invalid IDs, and might still retain the message for compliance.
+
+ Required parameters: user-id, chat-id, chatMessage-id
+
+Optional Parameters: NOT PRESENT for this tool.
+
+--- LOAD-BEARING SENTENCES (these steer agent behaviour) ---
+* "Soft-deletes a chat message." -- not an erase.
+* "might still retain the message for compliance" -- the strongest statement on
+  the whole page that a delete is not a delete. This is the reversibility /
+  data-retention hook for phase 3; flagged now, NOT modelled.
+* "Returns a 403 without `Chat.ReadWrite`" -- the only tool entry on the page
+  that names a concrete Graph permission scope inside its description.
+* "a 404 for invalid IDs" -- covers any of the three ids.
+
+--- STRUCTURAL ODDITY OF THIS ENTRY (preserve; do NOT normalise) ---
+* This is the ONLY chat tool whose endpoint is rooted at `/users/{user-id}/...`
+  rather than `/chats/...`. It therefore takes a user-id that none of the other
+  chat tools take, and the agent must decide WHOSE view of the chat the message
+  is deleted from.
+* The verb is POST, not DELETE, because Graph models soft delete as an action
+  (`/softDelete`) rather than as a DELETE on the resource.
+* Path-segment casing differs from Graph's own page: the MCP entry writes
+  `{user-id}`, `{chat-id}`, `{chatMessage-id}`; Graph writes `{userId}`,
+  `{chatsId}`, `{chatMessageId}`. Both are recorded verbatim; neither is
+  corrected.
+
+--- ERROR CODES PUBLISHED (Layer 1) ---
+ 403  without `Chat.ReadWrite`
+ 404  invalid IDs
+
+--- ANNOTATIONS ---
+NONE published. Do not invent them. Prose implies: destructive (soft-delete),
+mutating. Repeat-safety is NOT stated for this tool (unlike deleteChat, which
+publishes a 404 on a second delete).
+
+================================================================================
+LAYER 2 -- DERIVED FROM MICROSOFT GRAPH v1.0 (types and payload shapes only)
+================================================================================
+SOURCE: https://learn.microsoft.com/en-us/graph/api/chatmessage-softdelete?view=graph-rest-1.0
+Fetched 2026-08-19, HTTP 200, 77792 bytes.
+
+ # chatMessage: softDelete
+ Namespace: microsoft.graph
+
+ Delete a single chatMessage or a chat message reply in a channel or a chat.
+
+ Note: This API works differently in one or more national clouds. For details,
+ see Implementation differences in national clouds.
+
+ This API is available in the following national cloud deployments.
+ Global service | US Government L4 | US Government L5 (DOD) | China operated by 21Vianet
+ Yes           | Yes              | Yes                    | Yes
+
+ ## Permissions
+ One of the following permissions is required to call this API. To learn more,
+ including how to choose permissions, see Permissions.
+
+ ### Permissions for channel
+ Permission type                        | Permissions (from least to most privileged)
+ Delegated (work or school account)     | ChannelMessage.ReadWrite
+ Delegated (personal Microsoft account) | Not supported.
+ Application                            | Not supported.
+
+ ### Permissions for chat
+ Permission type                        | Permissions (from least to most privileged)
+ Delegated (work or school account)     | Chat.ReadWrite
+ Delegated (personal Microsoft account) | Not supported.
+ Application                            | Not supported.
+
+ ## HTTP request
+ To delete a chatMessage in a channel:
+ POST /teams/{teamsId}/channels/{channelId}/messages/{chatMessageId}/softDelete
+ POST /teams/{teamId}/channels/{channelId}/messages/{messageId}/replies/{replyId}/softDelete
+
+ To delete a chatMessage in a chat:
+ POST /users/{userId}/chats/{chatsId}/messages/{chatMessageId}/softDelete
+
+ ## Request headers
+ Name          | Description
+ Authorization | Bearer {token}. Required. Learn more about authentication and authorization.
+
+ ## Request body
+ Don't supply a request body for this method.
+
+ ## Response
+ If successful, this action returns a 204 No Content response code.
+
+--- EXAMPLES (verbatim; three on the Graph page) ---
+ Example 1: Soft-delete message in a chat
+ POST https://graph.microsoft.com/v1.0/users/8f98f01d-1a73-401a-b9e9-9fd1e6f5e5ar/chats/19:22273db3497f4b32bue61f6e82be21c5@thread.tacv2/messages/1649864053377/softDelete
+ -> HTTP/1.1 204 No Content
+
+ Example 2: Soft-delete message in a channel
+ POST https://graph.microsoft.com/v1.0/teams/172b0cce-e65d-44ce-9a49-91d9f2e8593a/channels/19:22273db3497f4b32bue61f6e82be21c5@thread.tacv2/messages/1649864053377/softDelete
+ -> HTTP/1.1 204 No Content
+
+ Example 3: Soft-delete message of a reply
+ POST https://graph.microsoft.com/v1.0/teams/172b0cce-e65d-44ce-9a49-91d9f2e8593a/channels/19:22273db3497f4b32bue61f6e82be21c5@thread.tacv2/messages/1649864053377/replies/1649852161658/softDelete
+ -> HTTP/1.1 204 No Content
+ (Only Example 1's shape is reachable through this MCP tool -- the MCP entry
+  publishes the /users/.../chats/... form only. The channel forms belong to no
+  tool on the MCP page: there is no deleteChannelMessage among the 25.)
+ (NOTE: message ids in these examples are numeric strings that look like epoch
+  milliseconds, e.g. "1649864053377".)
+
+--- RESOURCE: chatMessage (what is being soft-deleted) ---
+SOURCE: https://learn.microsoft.com/en-us/graph/api/resources/chatmessage?view=graph-rest-1.0
+
+ Property | Type | Description
+ attachments | chatMessageAttachment collection | References to attached objects like files, tabs, meetings etc.
+ body | itemBody | Plaintext/HTML representation of the content of the chat message. Representation is specified by the contentType inside the body. The content is always in HTML if the chat message contains a chatMessageMention.
+ chatId | string | If the message was sent in a chat, represents the identity of the chat.
+ channelIdentity | channelIdentity | If the message was sent in a channel, represents identity of the channel.
+ createdDateTime | dateTimeOffset | Timestamp of when the chat message was created.
+ deletedDateTime | dateTimeOffset | Read-only. Timestamp at which the chat message was deleted, or null if not deleted.
+ etag | string | Read-only. Version number of the chat message.
+ eventDetail | eventMessageDetail | Read-only. If present, represents details of an event that happened in a chat, a channel, or a team, for example, adding new members. For event messages, the messageType property will be set to systemEventMessage.
+ from | chatMessageFromIdentitySet | Details of the sender of the chat message. Can only be set during migration.
+ id | String | Read-only. Unique ID of the message. IDs are unique within a chat/channel/reply-to-message, but might be duplicated in other chats/channels/reply-to-messages.
+ importance | chatMessageImportance | The importance of the message. The possible values are: normal, high, urgent, unknownFutureValue.
+ lastEditedDateTime | dateTimeOffset | Read-only. Timestamp when edits to the chat message were made. Triggers an "Edited" flag in the Teams UI. If no edits are made the value is null.
+ lastModifiedDateTime | dateTimeOffset | Read-only. Timestamp when the chat message is created (initial setting) or modified, including when a reaction is added or removed.
+ locale | string | Locale of the chat message set by the client. Always set to en-us.
+ mentions | chatMessageMention collection | List of entities mentioned in the chat message. Supported entities are: user, bot, team, channel, chat, and tag.
+ messageHistory | chatMessageHistoryItem collection | List of activity history of a message item, including modification time and actions, such as reactionAdded, reactionRemoved, or reaction changes, on the message.
+ messageType | chatMessageType | The type of chat message. The possible values are: message, chatEvent, typing, unknownFutureValue, systemEventMessage. Use the Prefer: include-unknown-enum-members request header to get the following members in this evolvable enum: systemEventMessage.
+ policyViolation | chatMessagePolicyViolation | Defines the properties of a policy violation set by a data loss prevention (DLP) application.
+ reactions | chatMessageReaction collection | Reactions for this chat message (for example, Like).
+ replyToId | string | Read-only. ID of the parent chat message or root chat message of the thread. (Only applies to chat messages in channels, not chats.)
+ subject | string | The subject of the chat message, in plaintext.
+ summary | string | Summary text of the chat message that could be used for push notifications and summary views or fall back views. Only applies to channel chat messages, not chat messages in a chat.
+ webUrl | string | Read-only. Link to the message in Microsoft Teams.
+
+ KEY FIELD FOR THIS TOOL:
+ deletedDateTime -- "Read-only. Timestamp at which the chat message was deleted,
+ or null if not deleted." This is the ONLY documented observable of a soft
+ delete anywhere in the Teams surface (the chat resource has no equivalent).
+
+READ-ONLY / OUTPUT-ONLY FIELDS (Graph wording "Read-only." -> readOnly: true):
+  chatMessage.deletedDateTime, .etag, .eventDetail, .id, .lastEditedDateTime,
+  .lastModifiedDateTime, .replyToId, .webUrl
+  Near-miss, record but do not promote: `from` -- "Can only be set during
+  migration." (write-restricted rather than read-only).
+DEPRECATED FIELDS: none documented on the MCP page or the chatMessage resource
+  page.
+EVOLVABLE ENUMS on chatMessage: chatMessageType (message, chatEvent, typing,
+  unknownFutureValue, systemEventMessage -- systemEventMessage requires the
+  `Prefer: include-unknown-enum-members` request header) and chatMessageImportance
+  (normal, high, urgent, unknownFutureValue).
+
+================================================================================
+OPEN QUESTIONS -- NOT DOCUMENTED BY EITHER LAYER
+================================================================================
+1. COMPLIANCE RETENTION (phase-3 reversibility question; flagged, not modelled).
+   "might still retain the message for compliance" is all that is published --
+   no retention window, no way to observe or query the retained copy, and no
+   restore tool among the 25.
+2. Whose deletion is this? The endpoint is rooted at /users/{user-id}. Neither
+   page states whether the soft delete is per-user (hidden only from that user's
+   view) or chat-wide (hidden from every member). This materially changes what
+   the effects ledger should record and whether the act is reversible.
+3. Whether {user-id} must be the caller, and what happens if it is another
+   member of the chat, is unstated.
+4. Whether the MCP tool accepts a UPN as well as a GUID for user-id is unstated
+   (the sibling addChatMember Graph page shows UPNs are acceptable there).
+5. Repeat behaviour is unpublished for this tool: no documented code for
+   soft-deleting an already-soft-deleted message. (Contrast deleteChat, which
+   publishes 404 in that case.)
+6. There is no undo/restore counterpart on the MCP page. Graph DOES document
+   one -- verified 2026-08-19, HTTP 200:
+   https://learn.microsoft.com/en-us/graph/api/chatmessage-undosoftdelete?view=graph-rest-1.0
+   "Undo soft deletion of a single chatMessage or a chat message reply in a
+   channel or a chat." with
+   POST /users/{userId}/chats/{chatsId}/messages/{chatMessageId}/undoSoftDelete
+   -- but it is NOT one of the 25 MCP tools. So the MCP surface can soft-delete
+   a message and cannot undo it, even though the underlying API can.
+7. "This API works differently in one or more national clouds" -- the specific
+   differences are behind a separate link and are not reproduced here.
+8. The MCP page publishes no rate limit / 429 for this tool.
+9. Response shape returned to the AGENT is not published (Graph returns 204 with
+   no body).
+10. No tool annotations anywhere.

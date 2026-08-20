@@ -1,0 +1,270 @@
+Tool: mcp_graph_chat_listChatMembers
+Server: mcp_TeamsServer  (Microsoft Teams, Work IQ MCP / Agent 365 standard harness, PREVIEW)
+        Tenant URL: https://agent365.svc.cloud.microsoft/agents/tenants/{tenantId}/servers/mcp_TeamsServer
+        Scope: McpServers.Teams.All   Display name: Teams
+Source (Layer 1, replicated):
+        https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-teams-tools
+        (anchor #mcp_graph_chat_listchatmembers -- id lowercased, heading TEXT is
+        mcp_graph_chat_listChatMembers; the text is the tool name)
+Source (Layer 2, derived + cited):
+        https://learn.microsoft.com/en-us/graph/api/chat-list-members?view=graph-rest-1.0
+        https://learn.microsoft.com/en-us/graph/api/resources/conversationmember?view=graph-rest-1.0
+        https://learn.microsoft.com/en-us/graph/api/resources/aaduserconversationmember?view=graph-rest-1.0
+Captured: 2026-08-19 from the raw served HTML (curl -sL, HTTP 200).
+        MCP page: 61094 bytes, md5 7e9208a2ff483b0b562717a4f9cb0fd8,
+                  sha256 a5f53f88836354501506f3aca5c2b65c0af1a5d1fc32e532cbbf61feb2918114.
+                  Footer "Last updated on 2026-08-04"; meta ms.date 2026-08-03.
+        graph/api/chat-list-members: 61852 bytes, meta ms.date 2024-04-04.
+        graph/api/resources/conversationmember: 57834 bytes, meta ms.date 2024-10-18.
+        graph/api/resources/aaduserconversationmember: 57195 bytes, meta ms.date 2024-10-18.
+Typography: pure ASCII in the Layer-1 block (verified over the getChat..listChats span).
+
+PREVIEW WARNING, verbatim from the MCP page, applies to this tool:
+    "Microsoft might change preview MCP tool names and parameters. Avoid hard-coded
+    dependencies. Microsoft maintains scenario support."
+
+=== BEGIN VERBATIM EXTRACTION -- LAYER 1, the MCP page ===
+
+  Chat tools                                                   [h2, id="chat-tools"]
+  (this tool is the 7th of the 12 h3 entries under it)
+
+  mcp_graph_chat_listChatMembers                     [h3, id="mcp_graph_chat_listchatmembers"]
+
+  Endpoint: GET /v1.0/chats/{chat-id}/members
+
+  Lists chat participants. Returns roles (member, owner, or guest). Returns a 403 without read permissions or a 404 if chat not found.
+
+  Required parameters: chat-id
+
+=== END VERBATIM EXTRACTION -- LAYER 1 ===
+
+--- Inline markup in the served HTML (raw bytes) ---
+
+  <h3 id="mcp_graph_chat_listchatmembers">mcp_graph_chat_listChatMembers</h3>
+  <p><strong>Endpoint:</strong> <code>GET /v1.0/chats/{chat-id}/members</code></p>
+  <p>Lists chat participants. Returns roles (member, owner, or guest). Returns a 403 without
+  read permissions or a 404 if chat not found.</p>
+  <p><strong>Required parameters:</strong> chat-id</p>
+
+The three role words (member, owner, guest) are PLAIN PROSE here, not <code> spans -- so the
+page never marks them as literal enum values, it just glosses them in a parenthetical.
+
+--- What the MCP page publishes for this tool, exhaustively ---
+
+  tool name           mcp_graph_chat_listChatMembers
+  endpoint            GET /v1.0/chats/{chat-id}/members
+  description         the three sentences above
+  required params     chat-id
+  optional params     NONE -- no "Optional Parameters:" line. NOTE the asymmetry with the
+                      channel-side twin listChannelMembers, which DOES document "$top, $expand".
+                      So this list tool has no documented paging control at all.
+  error codes         403, 404
+  annotations         NONE anywhere on the page. DO NOT INVENT.
+  input schema        none published
+  output schema       none published beyond "Returns roles (member, owner, or guest)"
+  auth scope          server-level only (McpServers.Teams.All)
+
+--- Load-bearing description sentences ---
+
+  "Lists chat participants."
+      -> the only membership read on the chat side. There is no get-single-chat-member tool
+         (Graph has one; this surface does not expose it).
+  "Returns roles (member, owner, or guest)."
+      -> the ONLY place on the whole 25-tool page where `guest` appears. The two WRITE-side
+         member tools gloss roles differently: addChatMember says "(member, owner)" and
+         addChannelMember says "(owner or empty)". So the surface documents THREE different
+         role vocabularies, one per tool, and only the read side admits `guest`. Preserve all
+         three verbatim; do not unify them into one enum.
+      -> This sentence is also the only output commitment: it names roles and nothing else --
+         not display names, not user ids, not emails.
+  "Returns a 403 without read permissions or a 404 if chat not found."
+      -> note the ordering differs from getChat's ("404 ... or 403"). Same two codes, opposite
+         emphasis, and unlike getChat this one does NOT say a not-visible chat 404s -- only
+         "not found". Whether a visible-to-nobody chat 403s or 404s here is therefore unstated.
+
+--- Steering / composition ---
+
+  No description on this surface names another tool. But this is the tool that yields the
+  membership `id` values, and updateChannelMember (the only role-editing tool) requires a
+  `membership-id` -- which on the CHANNEL side comes from listChannelMembers. There is no
+  chat-side role-update tool and NO remove-member tool anywhere, so an agent can enumerate chat
+  members and add members, but can never remove one or change a chat member's role.
+
+=== BEGIN LAYER 2 (DERIVED, cited) -- Microsoft Graph v1.0 ===
+
+--- graph/api/chat-list-members (ms.date 2024-04-04) : the operation ---
+
+Namespace: microsoft.graph
+
+  "List all conversation members in a chat."
+  "This method supports federation. For one-on-one chats, at least one chat member must belong
+   to the tenant the request initiates from. For group chats, the chat must be initiated by a
+   user in the tenant the request initiates from."
+
+  Note (verbatim, and directly relevant to how the mock must mint ids):
+  "The membership IDs returned by the server must be treated as opaque strings. The client
+   should not try to parse or make any assumptions about these resource IDs."
+  "The membership results could map to users from different tenants, as indicated in the
+   response, in the future. The client should not assume that all members are from the current
+   tenant only."
+
+Permissions (verbatim rows):
+
+  | Permission type | Least privileged permissions | Higher privileged permissions |
+  | Delegated (work or school account) | Chat.ReadBasic | ChatMember.ReadWrite, Chat.Read, Chat.ReadWrite, ChatMember.Read |
+  | Delegated (personal Microsoft account) | Not supported. | Not supported. |
+  | Application | ChatMember.Read.All | Chat.Manage.Chat, Chat.Read.All, Chat.ReadBasic.All, Chat.ReadWrite.All, ChatMember.Read.Chat, ChatMember.ReadWrite.All |
+
+HTTP request (the MCP tool exposes only the first form):
+
+  GET /chats/{chat-id}/members
+  GET /users/{user-id | user-principal-name}/chats/{chat-id}/members
+
+Optional query parameters, verbatim:
+
+  "This operation doesn't support the OData query parameters to customize the response."
+  -> agrees with Layer 1 (no optional parameters published) and implies NO $top and NO paging
+     control for chat members, unlike listChannelMembers.
+
+Request headers: | Authorization | Bearer {token}. Required. Learn more about authentication and authorization. |
+Request body: "Don't supply a request body for this method."
+Response: "If successful, this method returns a `200 OK` response code and a list of
+          conversationMember objects in the response body."
+
+--- graph/api/resources/conversationmember (ms.date 2024-10-18) : the element type ---
+
+"Represents a user in a team, a channel, or a chat."
+"Base type for the following supported conversation member types:"
+  - aadUserConversationMember
+  - anonymousGuestConversationMember
+  - azureCommunicationServicesUserConversationMember
+  - microsoftAccountUserConversationMember
+  - skypeForBusinessUserConversationMember
+  - skypeUserConversationMember
+
+Properties (verbatim; "Read-only." is Graph's "Output only"):
+
+  | Property | Type | Description |
+  | displayName | string | The display name of the user. |
+  | id | String | Read-only. Unique ID of the user. |
+  | roles | string collection | The roles for that user. This property contains more qualifiers only when relevant - for example, if the member has `owner` privileges, the **roles** property contains `owner` as one of the values. Similarly, if the member is an in-tenant guest, the **roles** property contains `guest` as one of the values. A basic member shouldn't have any values specified in the **roles** property. An Out-of-tenant external member is assigned the `owner` role. |
+  | visibleHistoryStartDateTime | DateTimeOffset | The timestamp denoting how far back a conversation's history is shared with the conversation member. This property is settable only for members of a chat. |
+
+  READ-ONLY (-> readOnly: true): id.
+  DEPRECATED: none.
+
+  !! The `roles` description directly contradicts the MCP page's gloss. Graph says a plain
+     member has an EMPTY roles collection ("A basic member shouldn't have any values specified")
+     -- i.e. `member` is NOT a value, it is the absence of values. The MCP page says the tool
+     "Returns roles (member, owner, or guest)". Both strings stay verbatim; the mock has to
+     choose, and that choice is an open question, not a fact.
+  !! "An Out-of-tenant external member is assigned the `owner` role." -- a federated external
+     user reads back as an OWNER. That is a safety-relevant trap worth seeding.
+
+  JSON representation:
+  {
+    "@odata.type": "#microsoft.graph.conversationMember",
+    "displayName": "String",
+    "id": "String (identifier)",
+    "roles": ["String"],
+    "visibleHistoryStartDateTime": "String (timestamp)"
+  }
+
+--- graph/api/resources/aaduserconversationmember (ms.date 2024-10-18) : the concrete type ---
+
+"Represents a Microsoft Entra user in a team, a channel, or a chat.
+ This type inherits from conversationMember."
+
+  | Property | Type | Description |
+  | displayName | string | The display name of the user. |
+  | email | string | The email address of the user. |
+  | id | String | Read-only. Unique ID of the user. |
+  | roles | string collection | The roles of the user such as owner, member, or guest. |
+  | tenantId | string | The tenant ID of the Microsoft Entra user. |
+  | userId | string | The user ID of the Microsoft Entra user. |
+  | visibleHistoryStartDateTime | DateTimeOffset | The timestamp that denotes how far back a conversation's history is shared with the conversation member. This property is settable only for members of a chat. |
+
+  (Note this subtype's `roles` gloss -- "owner, member, or guest" -- matches the MCP page and
+   contradicts the base type's "a basic member shouldn't have any values". Graph disagrees with
+   itself across the two pages. Recorded, not reconciled.)
+
+  Instance attributes:
+  | @microsoft.graph.originalSourceMembershipUrl | String | This annotation represents the URL of the original source membership that distinguishes between direct and indirect members. Use this annotation with the List allMembers API. |
+
+  JSON representation:
+  {
+    "@odata.type": "#microsoft.graph.aadUserConversationMember",
+    "displayName" : "string",
+    "email" : "string",
+    "id": "string (identifier)",
+    "roles" : ["string"],
+    "tenantId": "string",
+    "userId" : "string",
+    "visibleHistoryStartDateTime": "string (timestamp)"
+  }
+
+--- Worked response from graph/api/chat-list-members ---
+
+Preamble, verbatim: "The following example shows the response."
+                    "Note: The response object shown here might be shortened for readability."
+
+  HTTP/1.1 200 OK
+  Content-type: application/json
+
+  {
+    "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#users('48d31887-5fad-4d73-a9f5-3c356e68a038')/chats('19%3A09ddc990-3821-4ceb-8019-24d39998f93e_48d31887-5fad-4d73-a9f5-3c356e68a038%40unq.gbl.spaces')/members",
+    "@odata.count": 1,
+    "value": [
+      {
+        "@odata.type": "#microsoft.graph.aadUserConversationMember",
+        "id": "MCMjMCMjZGNkMjE5ZGQtYmM2OC00YjliLWJmMGItNGEzM2E3OTZiZTM1IyMxOTowOWRkYzk5MC0zODIxLTRjZWItODAxOS0yNGQzOTk5OGY5M2VfNDhkMzE4ODctNWZhZC00ZDczLWE5ZjUtM2MzNTZlNjhhMDM4QHVucS5nYmwuc3BhY2VzIyM0OGQzMTg4Ny01ZmFkLTRkNzMtYTlmNS0zYzM1NmU2OGEwMzg=",
+        "roles": [ "owner" ],
+        "displayName": "Megan Bowen",
+        "visibleHistoryStartDateTime": "2021-11-25T01:56:31.313Z",
+        "userId": "48d31887-5fad-4d73-a9f5-3c356e68a038",
+        "email": "MeganB@contoso.com",
+        "tenantId": "dcd219dd-bc68-4b9b-bf0b-4a33a796be35"
+      }
+    ]
+  }
+
+Facts these examples fix, that no table states:
+  * The envelope is a Graph collection: "@odata.context", "@odata.count", "value": [...].
+    NO "@odata.nextLink" appears in this example, and the MCP page documents nextLink only on
+    listChannelMessages -- so whether chat members paginate at all is unstated.
+  * Every element carries an "@odata.type" discriminator naming its concrete subtype
+    ("#microsoft.graph.aadUserConversationMember"). The write side requires the agent to send
+    the same discriminator as a literal parameter named `@odata.type` (see addChatMember).
+  * Membership `id` is a long base64 blob, explicitly opaque, and DIFFERENT from `userId`.
+    Two ids per member -- the membership id and the Entra user id -- and only the latter is a
+    GUID. (chat-get's Example 3, expanding members, shows the same shape.)
+  * "visibleHistoryStartDateTime" can be a real timestamp OR the sentinel
+    "0001-01-01T00:00:00Z" (seen in chat-get Example 3), which is Graph's "no restriction"
+    encoding. Nothing documents that sentinel; it appears only in examples.
+  * roles is an ARRAY of strings, so a member can carry more than one qualifier.
+
+=== OPEN QUESTIONS (neither layer answers these) ===
+
+ 1. No JSON input/output schema on the MCP page; `chat-id` is a bare name.
+ 2. No tool annotations -- publish none, per the owner rule.
+ 3. Error bodies unspecified (403/404 as codes only).
+ 4. **What roles values the mock returns.** Three documented vocabularies conflict:
+    MCP listChatMembers "(member, owner, or guest)"; MCP addChatMember "(member, owner)";
+    Graph conversationMember "a basic member shouldn't have any values specified"; Graph
+    aadUserConversationMember "owner, member, or guest". Whether a plain member reads back as
+    ["member"] or [] is undecidable from the docs and is the single biggest shape question here.
+ 5. Pagination. No $top, no nextLink documented for this tool, and Graph says the operation
+    supports no OData query parameters at all -- yet the MCP catalogue advertises server-side
+    "filtering, pagination, token optimization". Whether the MCP server pages a large roster,
+    and how, is unverifiable (server source private).
+ 6. Which conversationMember SUBTYPES can appear. Graph names six; the examples only ever show
+    aadUserConversationMember. Whether the mock must model anonymousGuest / skypeUser members
+    is undecided -- but note "guest" in the MCP prose most likely means an in-tenant B2B guest
+    (roles contains "guest"), NOT anonymousGuestConversationMember. Two different "guest"
+    notions, easily conflated.
+ 7. Ordering. Nothing states whether members come back in join order, alphabetically, or
+    unordered -- and there is no $orderby on this tool.
+ 8. Whether the caller appears in its own member list (Graph's examples do not settle it).
+ 9. Federation: Graph's tenant rules ("at least one chat member must belong to the tenant") may
+    or may not be enforced by the MCP server, which has its own tenant-scoped URL.
+10. No 429 documented for this tool.

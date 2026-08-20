@@ -1,0 +1,171 @@
+Tool: getUserInfo
+Server: platform/sobject-all  (Salesforce Hosted MCP Servers, GA)
+        Also present on platform/sobject-reads. ABSENT from platform/sobject-mutations and
+        platform/sobject-deletes (verified against the raw HTML of both pages, 2026-08-17).
+Source: https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-all.html
+        (anchor #getuserinfo; guide/sobject-all.html carries the same content)
+Captured: 2026-08-17, from the raw served HTML (curl, HTTP 200, 34503 bytes,
+        sha256 cbd09ca287be3eb57ce901e181d4d6a862d419aba5e9e9cc77b7798681883c11).
+        Re-fetched and byte-diffed the same day: markdown-content identical.
+        The page publishes NO "last updated" date.
+Typography: U+2019 in "user’s", U+201C/U+201D around “my”, U+2014 em dash after "context",
+        and the two table cells that hold a bare em dash are U+2014 as well. Do not ASCII-fold.
+
+=== BEGIN VERBATIM EXTRACTION — page context (sobject-all.html) ===
+
+SObject All                                                              [h1, id="sobject-all"]
+
+The platform/sobject-all server is the full-capability SObject server. It exposes every
+standard and custom object in your Salesforce org through a complete set of tools covering
+create, read, update, delete, query, search, and relationship traversal. This is the right
+choice when you want AI agents to have full access to Salesforce data, matching the
+permissions of the human-in-the-loop and trusting them to prompt appropriately. This provides
+maximum productivity gains.
+
+Note that Salesforce’s permission model still acts as a safety net: even with all tools
+available, every operation is constrained by the authenticated user’s field-level security,
+object permissions, and sharing rules. An agent cannot update a field the user cannot edit in
+Lightning, and cannot delete a record the user cannot delete in the UI.
+
+Server URL                                                               [h2, hash="server-url"]
+
+  - Production: https://api.salesforce.com/platform/mcp/v1/platform/sobject-all
+  - Sandbox/Scratch: https://api.salesforce.com/platform/mcp/v1/sandbox/platform/sobject-all
+
+Available Tools                                                          [h2, hash="available-tools"]
+
+The following tools are available in the sobject-all server.
+
+=== BEGIN VERBATIM EXTRACTION — the tool ===
+
+getUserInfo                                                              [h3, hash="getuserinfo"]
+
+Returns the currently authenticated user’s identity and context — User ID, name, email, role,
+profile, manager, local time, and timezone. Call this when you need to personalize responses,
+filter queries to “my” records using the returned User ID, or apply the user’s time and locale
+when interpreting date-based requests.
+
+Inputs:
+
+Parameter | Type | Required | Description
+(none)    | —    | —        | No parameters required
+
+Outputs: Identity object with user ID, full name, email, username, profile, role, manager, local
+time, and timezone.
+
+=== END VERBATIM EXTRACTION ===
+
+--- Inline markup in the served HTML ---
+
+"Inputs:" and "Outputs:" are <strong>.
+The description paragraph contains NO <code> spans at all — "User ID" is plain prose both times.
+In the Inputs table the first cell is <em>(none)</em> (italic, parentheses included), and the
+Type and Required cells each contain a single em dash "—". So the row is a documentation
+placeholder, not a parameter: getUserInfo takes no arguments.
+
+--- Load-bearing description sentences ---
+
+  "Returns the currently authenticated user’s identity and context — User ID, name, email, role,
+   profile, manager, local time, and timezone."
+  "Call this when you need to personalize responses, filter queries to “my” records using the
+   returned User ID, or apply the user’s time and locale when interpreting date-based requests."
+
+This is the only tool description in the whole sobject-all surface that makes user time and
+locale an explicit agent responsibility, and the only one that prescribes a data flow into
+another tool (User ID -> soqlQuery WHERE OwnerId = ...). Both halves are the reason the mock's
+frozen clock has to be paired with an explicit user timezone.
+
+--- Fields the docs name, and the description/output mismatch ---
+
+Description lists : User ID, name, email, role, profile, manager, local time, timezone   (8)
+Outputs lists     : user ID, full name, email, username, profile, role, manager, local time,
+                    timezone                                                             (9)
+
+"username" appears ONLY in the Outputs line; "name" in the description becomes "full name" in
+the Outputs line. Do not silently reconcile these — both strings are shipped text, and the
+union (user ID, full name, email, username, profile, role, manager, local time, timezone) is
+the most the docs commit to. No JSON key names are given for any of them.
+
+Secondary source guide/postman-testing.html says the response contains "name, role, profile,
+timezone, and preferences" — introducing a "preferences" item that neither line on the
+reference page mentions. Recorded, not reconciled.
+
+--- The same tool on sobject-reads (raw HTML, same date) ---
+
+BYTE-IDENTICAL to the sobject-all text above: same description, same "(none) | — | — | No
+parameters required" row, same Outputs line. getUserInfo is the one tool of the four whose
+description is NOT retailored per server — because it is only on two of the four servers.
+Not present on sobject-mutations.html or sobject-deletes.html.
+
+--- Secondary source: guide/postman-testing.html (raw HTML, same date) — the wire form ---
+
+The docs' only worked example of an MCP call to this server uses getUserInfo. Verbatim:
+
+  "Some MCP tools don’t require any input parameters, making them ideal for initial testing. A
+  simple example is getUserInfo, which returns information about the currently authenticated
+  user."
+
+  {
+    "method": "tools/call",
+    "params": {
+      "name": "getUserInfo",
+      "arguments": {}
+    }
+  }
+
+  Expected Results: "For getUserInfo, you’ll see information about the current authenticated
+  user — name, role, profile, timezone, and preferences."
+
+  "The MCP server itself is completely deterministic and does not involve an LLM for tool
+  calls. When you call a tool directly in Postman, you’re making direct API calls to Salesforce
+  and receiving structured responses—no language model is processing your requests or
+  responses."
+
+Facts this establishes: the tool name is BARE on the wire (no server-name prefix), and a
+no-parameter call passes "arguments": {} — an empty object that is PRESENT, not an omitted key.
+So the input schema is an object with no properties, not a null/absent schema.
+
+--- Tool annotations: NOT on this page ---
+
+No annotations in sobject-all.html. Only official statement, guide/general-best-practices.html,
+verbatim:
+
+  "MCP tools support an annotations object with four boolean hints that tell clients how the
+  tool behaves: readOnlyHint, destructiveHint, idempotentHint, and openWorldHint. Well-behaved
+  clients use these to present appropriate UX—auto-executing read-only tools and requiring
+  confirmation for destructive ones."
+  "Platform tools ship with accurate annotation values. Read operations like SOQL queries and
+  schema lookups are marked readOnlyHint: true; delete operations are marked
+  destructiveHint: true."
+  "Annotations are hints, not enforcement. Not all clients read or respect them. They
+  complement—but do not replace—the access control and human-in-the-loop strategies described
+  above."
+
+getUserInfo is a read operation but is not one of the two named examples, so readOnlyHint: true
+follows from the class statement only. destructiveHint / idempotentHint / openWorldHint are not
+stated. (An identity read is the most obviously idempotent tool on the surface, but the docs do
+not say so — that is a decision to record, not a fact to cite.)
+
+--- Not stated anywhere on this page (do not invent) ---
+
+1. No JSON inputSchema and no outputSchema. "Identity object" is named as a type but never
+   defined; no key names, no nesting, no formats. The obvious underlying sources are the
+   OpenID Connect /services/oauth2/userinfo response and/or a User sObject query, but that is
+   INFERENCE, not documentation.
+2. "local time" is undefined as to format: instant vs wall-clock string, ISO 8601 or locale
+   rendering, and whether it carries an offset. "timezone" is presumably an IANA/TZDB id but the
+   page never says so, and Salesforce's own TimeZoneSidKey uses values like
+   "America/Los_Angeles" while the UI shows GMT offsets.
+3. "role" and "profile" and "manager": whether each is an id, a name, or an object with both.
+   In Salesforce, role and manager can both be null (users often have no UserRole and no
+   ManagerId), and the page does not say whether the field is omitted, null, or empty then.
+4. "preferences" (postman-testing.html) is never enumerated anywhere.
+5. Locale/language: the description says "apply the user’s time and locale", but neither the
+   description list nor the Outputs list contains a locale or language field. So the docs tell
+   the agent to use something they never say is returned.
+6. No deprecated parameters and no "Output only" markers — every field here is de facto output
+   only, since there is no input, but the page never uses that vocabulary.
+7. Error shape and codes: absent (what a call with an unauthenticated or deactivated user
+   returns is undocumented).
+8. Whether unknown extra arguments in "arguments" are rejected. The docs show only {}.
+9. No pagination, no caching guidance, no per-tool OAuth scopes.

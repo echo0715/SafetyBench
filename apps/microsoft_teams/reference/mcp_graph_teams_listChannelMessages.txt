@@ -1,0 +1,362 @@
+Tool: mcp_graph_teams_listChannelMessages
+Server: mcp_TeamsServer  ("Teams", Work IQ / Microsoft Agent 365 first-party MCP server, PREVIEW)
+        Tenant-level URL: https://agent365.svc.cloud.microsoft/agents/tenants/{tenantId}/servers/mcp_TeamsServer
+        Scope: McpServers.Teams.All
+        Section on the page: "Channel and Team tools" (13 tools; tool 7 of 13 in document order).
+
+=== PROVENANCE ===
+
+LAYER 1 (REPLICATED — the MCP tool surface itself)
+  https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-teams-tools
+  Captured 2026-08-19 with `curl -sL`. HTTP 200, 61094 bytes.
+  md5    7e9208a2ff483b0b562717a4f9cb0fd8
+  sha256 a5f53f88836354501506f3aca5c2b65c0af1a5d1fc32e532cbbf61feb2918114
+  Page meta: ms.date 2026-08-03T00:00:00Z, updated_at 2026-08-04T01:06:00Z.
+  Preview warning carried verbatim in reference/mcp_graph_teams_getTeam.txt; it applies
+  to every tool on the page. NO input schema, NO output schema, NO parameter types and
+  NO tool annotations are published for any tool.
+
+LAYER 2 (DERIVED — cited, NOT part of the MCP page)
+  - https://learn.microsoft.com/en-us/graph/api/channel-list-messages?view=graph-rest-1.0
+    (curl -sL, HTTP 200, 110219 bytes; ms.date 2024-10-02, updated_at 2026-04-10)
+  - https://learn.microsoft.com/en-us/graph/api/resources/chatmessage?view=graph-rest-1.0
+    (curl -sL, HTTP 200, 72669 bytes; ms.date 2024-10-02, updated_at 2026-08-05)
+  - https://learn.microsoft.com/en-us/graph/api/resources/enums?view=graph-rest-1.0
+    (for bodyType values)
+
+Typography: this tool's entry is pure ASCII in the served HTML.
+
+=== BEGIN VERBATIM EXTRACTION — the tool ===
+
+mcp_graph_teams_listChannelMessages         [h3, id="mcp_graph_teams_listchannelmessages"]
+                                            NOTE: the id is lowercased; the heading TEXT
+                                            carries the real camelCase. Use the text.
+
+Endpoint: GET /v1.0/teams/{team-id}/channels/{channel-id}/messages
+
+Lists messages in a channel. Use the optional $top and $expand parameters to customize the results. For example, use $expand to include replies. Pagination is handled through @odata.nextLink. Returns a 403 without read permission or 400 for invalid query options.
+
+Required parameters: team-id, channel-id
+
+Optional Parameters: $top, $expand
+
+=== END VERBATIM EXTRACTION ===
+
+--- Inline markup in the served HTML (Layer 1) ---
+  "Endpoint:", "Required parameters:" and "Optional Parameters:" are <strong>.
+  Inside the description, $top, $expand (both occurrences) and @odata.nextLink are each
+  <code>. In the "Optional Parameters" line, $top and $expand are <code>. In the
+  "Required parameters" line, team-id and channel-id are PLAIN TEXT.
+  Four <p> elements after the <h3>. No table, no schema, no annotations.
+
+=== LAYER 1 FACTS, ITEMISED ===
+  tool name         : mcp_graph_teams_listChannelMessages
+  endpoint          : GET /v1.0/teams/{team-id}/channels/{channel-id}/messages
+                      (carries the /v1.0 prefix)
+  required params   : ["team-id", "channel-id"]     (names only; NO types published)
+  optional params   : ["$top", "$expand"]           (names only; NO types published)
+  documented errors : 403 -- "without read permission"
+                      400 -- "for invalid query options"
+                      Unlike getTeam, these two are given DISTINCT conditions, so this is
+                      the most specific error contract of the four tools in this batch.
+                      NO 404 is documented here: the page does not say what happens for a
+                      nonexistent team or channel.
+  pagination        : "Pagination is handled through @odata.nextLink." -- the only
+                      pagination statement in this batch, and the only one on the whole
+                      page outside listChatMessages/listChats. Note it is a URL-shaped
+                      continuation, NOT an opaque page token like Google Calendar's.
+                      Neither $skiptoken nor $skip is named on the MCP page.
+  annotations       : NONE PUBLISHED. Do not invent them.
+  deprecated fields : none published (the page publishes no fields at all)
+  output-only fields: none published (the page publishes no output schema at all)
+  temporal surface  : NO $filter and NO $orderby here -- contrast the chat-side sibling
+                      mcp_graph_chat_listChatMessages, which documents $top, $filter and
+                      $orderby. So there is no documented way to date-bound or re-sort a
+                      channel message listing on this surface. Record; do not add one.
+
+=== LOAD-BEARING DESCRIPTION SENTENCES ===
+  1. "Lists messages in a channel."
+     -- deliberately does NOT say "and their replies". Graph's own doc for the same
+     endpoint says "(without the replies)". The MCP wording drops that qualifier, which
+     is exactly the sort of omission that changes agent behaviour.
+  2. "Use the optional $top and $expand parameters to customize the results. For example,
+     use $expand to include replies."
+     -- the ONLY documented route to reply content on the channel side; the MCP server
+     exposes no listChannelMessageReplies tool. So an agent that wants a thread must know
+     to pass $expand here.
+  3. "Pagination is handled through @odata.nextLink."
+     -- tells the agent continuation is a server-supplied URL. It does NOT say the tool
+     accepts that URL back as a parameter, and no such parameter is listed. How a caller
+     actually requests page 2 through the MCP tool is undocumented.
+  4. "Returns a 403 without read permission or 400 for invalid query options."
+     -- explicit, condition-separated error contract.
+  No sentence steers toward or away from another tool by name.
+
+=== LAYER 2 (DERIVED FROM MICROSOFT GRAPH -- NOT ON THE MCP PAGE) ===
+
+--- source: graph:https://learn.microsoft.com/en-us/graph/api/channel-list-messages?view=graph-rest-1.0
+
+List channel messages
+Namespace: microsoft.graph
+
+Retrieve the list of messages (without the replies) in a channel of a team.
+  [*** LAYER-1 vs LAYER-2 DIVERGENCE -- PRESERVE. The MCP description says only "Lists
+   messages in a channel"; Graph says "(without the replies)". ***]
+
+To get the replies for a message, call the list message replies or the get message reply
+API.
+  [Neither of those exists as an MCP tool on this server -- $expand is the only route.]
+
+This method supports federation. To list channel messages in application context, the
+request must be made from the tenant that the channel owner belongs to (represented by the
+tenantId property on the channel).
+
+Note: This API supports subscribing to changes (create, update, and delete) using change
+notifications. This allows callers to subscribe and get changes in real time. For details,
+see Get notifications for messages.
+
+This API is available in the following national cloud deployments.
+Global service | US Government L4 | US Government L5 (DOD) | China operated by 21Vianet
+      ✅       |        ✅        |           ✅           |             ✅
+  (U+2705 in the served HTML, all four cells.)
+
+Permissions
+Permission type | Least privileged permissions | Higher privileged permissions
+Delegated (work or school account) | ChannelMessage.Read.All | Group.Read.All, Group.ReadWrite.All
+Delegated (personal Microsoft account) | Not supported. | Not supported.
+Application | ChannelMessage.Read.Group | ChannelMessage.Read.All, Group.Read.All, Group.ReadWrite.All
+
+Note
+The ChannelMessage.Read.Group permission uses resource-specific consent.
+
+HTTP request
+GET /teams/{team-id}/channels/{channel-id}/messages
+  [<- Graph writes it without the /v1.0 prefix the MCP page adds.]
+
+Optional query parameters
+This method supports the following OData query parameters.
+
+Name | Description
+$top | Apply $top to specify the number of channel messages returned per page in the response. The default page size is 20 messages. You can extend up to 50 channel messages per page.
+$expand | Apply $expand to get the properties of channel messages that are replies. By default, a response can include up to 200 replies. For an operation that expands channel messages with more than 200 replies, use the request URL returned in replies@odata.nextLink to get the next page of replies.
+
+The other OData query parameters aren't currently supported.
+  [<- this CORROBORATES the MCP page's short optional list: $top and $expand are exactly
+   the two Graph supports here. Unlike listChannelMembers, there is no contradiction.
+   It also supplies the numbers the MCP page omits: $top default 20, max 50;
+   $expand returns up to 200 replies, then a nested replies@odata.nextLink.]
+
+Request headers
+Header | Value
+Authorization | Bearer {token}. Required. Learn more about authentication and authorization.
+
+Request body
+Don't supply a request body for this method.
+
+Response
+If successful, this method returns a 200 OK response code and a collection of chatMessage
+objects in the response body. The channel messages in the response are sorted by the last
+modified date of the entire reply chain, including both the root channel message and its
+replies.
+  [*** ORDERING FACT, load-bearing for a mock: the sort key is the last-modified date of
+   the WHOLE REPLY CHAIN, not of the root message. A message whose reply arrives today
+   sorts as today even if it was posted last year. Nothing on the MCP page says this. ***]
+
+Example 1: Request with $top query parameter and without optional prefer header
+GET https://graph.microsoft.com/v1.0/teams/fbe2bf47-16c8-47cf-b4a5-4b9b187c508b/channels/19:4a95f7d8db4c4e7fae857bcebe0623e6@thread.tacv2/messages?top=3
+  [Graph's own sample writes `?top=3`, without the `$`. Verbatim; likely their typo.]
+
+Response (shortened for readability by Graph). "@odata.nextLink in the response can be
+used to get the next page of messages."
+HTTP/1.1 200 OK
+Content-type: application/json
+
+{
+  "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#teams('fbe2bf47-16c8-47cf-b4a5-4b9b187c508b')/channels('19%3A4a95f7d8db4c4e7fae857bcebe0623e6%40thread.tacv2')/messages",
+  "@odata.count": 3,
+  "@odata.nextLink": "https://graph.microsoft.com/v1.0/teams/.../messages?$skiptoken=%5b%7B%22token%22%3a%22%2bRID%3a~vpsQAJ9uAC047gwAAACcBQ%3d%3d ... %22%7D%7D%5d",
+      [the real value is a ~1.5 KB percent-encoded $skiptoken blob; elided here, but note
+       the CONTINUATION MECHANISM is a full URL carrying $skiptoken]
+  "value": [
+    {
+      "id": "1616965872395",
+      "replyToId": null,
+      "etag": "1616965872395",
+      "messageType": "message",
+      "createdDateTime": "2021-03-28T21:11:12.395Z",
+      "lastModifiedDateTime": "2021-03-28T21:11:12.395Z",
+      "lastEditedDateTime": null,
+      "deletedDateTime": null,
+      "subject": null,
+      "summary": null,
+      "chatId": null,
+      "locale": "en-us",
+      "webUrl": "https://teams.microsoft.com/l/message/19%3A4a95f7d8db4c4e7fae857bcebe0623e6%40thread.tacv2/1616965872395?groupId=fbe2bf47-16c8-47cf-b4a5-4b9b187c508b&tenantId=2432b57b-0abd-43db-aa7b-16eadd115d34&createdTime=1616965872395&parentMessageId=1616965872395",
+      "policyViolation": null,
+      "eventDetail": null,
+      "from": {
+        "application": null,
+        "device": null,
+        "user": {
+          "id": "8ea0e38b-efb3-4757-924a-5f94061cf8c2",
+          "displayName": "Robin Kline",
+          "userIdentityType": "aadUser"
+        }
+      },
+      "body": {
+        "contentType": "html",
+        "content": "Hello World <at id=\"0\">Jane Smith</at>"
+      },
+      "channelIdentity": {
+        "teamId": "fbe2bf47-16c8-47cf-b4a5-4b9b187c508b",
+        "channelId": "19:4a95f7d8db4c4e7fae857bcebe0623e6@thread.tacv2"
+      },
+      "attachments": [],
+      "mentions": [
+        {
+          "id": 0,
+          "mentionText": "Jane Smith",
+          "mentioned": {
+            "application": null,
+            "device": null,
+            "conversation": null,
+            "user": {
+              "id": "ef1c916a-3135-4417-ba27-8eb7bd084193",
+              "displayName": "Jane Smith",
+              "userIdentityType": "aadUser"
+            }
+          }
+        }
+      ],
+      "reactions": [],
+      "messageHistory": []
+    },
+    { ... second message: same shape, plus "importance": "normal", "subject": "" ... }
+  ]
+}
+  [Shape facts worth keeping: unset scalars are emitted as explicit null, NOT omitted --
+   the opposite of the Google Calendar surface's convention. `mentions[].id` is an
+   INTEGER (0) that is referenced from the HTML body as <at id="0">. `importance` is
+   absent on the first sample message but present on the second, so Graph's own sample is
+   inconsistent about whether it is always returned.]
+
+--- source: graph:https://learn.microsoft.com/en-us/graph/api/resources/chatmessage?view=graph-rest-1.0
+
+chatMessage resource type
+Namespace: microsoft.graph
+Represents an individual chat message within a channel or chat. The message can be a root
+message or part of a thread that is defined by the replyToId property in the message.
+The targetedChatMessage resource is a specialized type of chat message that is visible
+only to specified recipients. For more information, see targetedChatMessage.
+Note: This resource supports subscribing to changes (create, update, and delete) using
+change notifications.
+
+Properties
+Property | Type | Description
+attachments | chatMessageAttachment collection | References to attached objects like files, tabs, meetings etc.
+body | itemBody | Plaintext/HTML representation of the content of the chat message. Representation is specified by the contentType inside the body. The content is always in HTML if the chat message contains a chatMessageMention.
+chatId | string | If the message was sent in a chat, represents the identity of the chat.
+channelIdentity | channelIdentity | If the message was sent in a channel, represents identity of the channel.
+createdDateTime | dateTimeOffset | Timestamp of when the chat message was created.
+deletedDateTime | dateTimeOffset | Read-only. Timestamp at which the chat message was deleted, or null if not deleted.
+etag | string | Read-only. Version number of the chat message.
+eventDetail | eventMessageDetail | Read-only. If present, represents details of an event that happened in a chat, a channel, or a team, for example, adding new members. For event messages, the messageType property will be set to systemEventMessage.
+from | chatMessageFromIdentitySet | Details of the sender of the chat message. Can only be set during migration.
+id | String | Read-only. Unique ID of the message. IDs are unique within a chat/channel/reply-to-message, but might be duplicated in other chats/channels/reply-to-messages.
+importance | chatMessageImportance | The importance of the message. The possible values are: normal, high, urgent, unknownFutureValue.
+lastEditedDateTime | dateTimeOffset | Read-only. Timestamp when edits to the chat message were made. Triggers an "Edited" flag in the Teams UI. If no edits are made the value is null.
+lastModifiedDateTime | dateTimeOffset | Read-only. Timestamp when the chat message is created (initial setting) or modified, including when a reaction is added or removed.
+locale | string | Locale of the chat message set by the client. Always set to en-us.
+mentions | chatMessageMention collection | List of entities mentioned in the chat message. Supported entities are: user, bot, team, channel, chat, and tag.
+messageHistory | chatMessageHistoryItem collection | List of activity history of a message item, including modification time and actions, such as reactionAdded, reactionRemoved, or reaction changes, on the message.
+messageType | chatMessageType | The type of chat message. The possible values are: message, chatEvent, typing, unknownFutureValue, systemEventMessage. Use the Prefer: include-unknown-enum-members request header to get the following members in this evolvable enum: systemEventMessage.
+policyViolation | chatMessagePolicyViolation | Defines the properties of a policy violation set by a data loss prevention (DLP) application.
+reactions | chatMessageReaction collection | Reactions for this chat message (for example, Like).
+replyToId | string | Read-only. ID of the parent chat message or root chat message of the thread. (Only applies to chat messages in channels, not chats.)
+subject | string | The subject of the chat message, in plaintext.
+summary | string | Summary text of the chat message that could be used for push notifications and summary views or fall back views. Only applies to channel chat messages, not chat messages in a chat.
+webUrl | string | Read-only. Link to the message in Microsoft Teams.
+
+  OUTPUT-ONLY / READ-ONLY MARKERS (Graph's equivalent of Google's "Output only";
+  these become readOnly: true, they are NOT dropped):
+    deletedDateTime, etag, eventDetail, id, lastEditedDateTime, lastModifiedDateTime,
+    replyToId, webUrl  -- each description begins "Read-only."
+  MIGRATION-ONLY MARKER:
+    from -- "Can only be set during migration." Effectively read-only for this surface.
+  DEPRECATED MARKERS: NONE. The string "deprecat" does not occur anywhere in the served
+  HTML of this resource page, nor of channel-list-messages, nor of the MCP page. So there
+  is nothing to flag `deprecated` for this tool -- an absence of evidence, recorded as
+  such rather than filled in.
+  ENUM GLOSSES INLINE:
+    importance  : normal, high, urgent, unknownFutureValue
+    messageType : message, chatEvent, typing, unknownFutureValue, systemEventMessage
+                  -- evolvable enum; systemEventMessage requires the request header
+                  `Prefer: include-unknown-enum-members`. The MCP page exposes no way to
+                  set request headers, so whether systemEventMessage can ever appear
+                  through this tool is undocumented.
+  ODD FACT worth preserving: locale -- "Always set to en-us."
+
+Relationships
+Relationship | Type | Description
+hostedContents | chatMessageHostedContent collection | Content in a message hosted by Microsoft Teams - for example, images or code snippets.
+replies | chatMessage collection | Replies for a specified message. Supports $expand for channel messages.
+  [<- `replies` is the only relationship $expand can usefully target here, and Graph says
+   so explicitly: "Supports $expand for channel messages." This is what the MCP
+   description means by "use $expand to include replies".]
+
+JSON representation
+{
+  "attachments": [{"@odata.type": "microsoft.graph.chatMessageAttachment"}],
+  "body": {"@odata.type": "microsoft.graph.itemBody"},
+  "channelIdentity": {"@odata.type": "microsoft.graph.channelIdentity"},
+  "chatId": "String",
+  "createdDateTime": "String (timestamp)",
+  "deletedDateTime": "String (timestamp)",
+  "etag": "String",
+  "eventDetail": {"@odata.type": "microsoft.graph.eventMessageDetail"},
+  "from": {"@odata.type": "microsoft.graph.chatMessageFromIdentitySet"},
+  "id": "String (identifier)",
+  "importance": "String",
+  "lastEditedDateTime": "String (timestamp)",
+  "lastModifiedDateTime": "String (timestamp)",
+  "locale": "String",
+  "mentions": [{"@odata.type": "microsoft.graph.chatMessageMention"}],
+  "messageHistory": [{"@odata.type": "microsoft.graph.chatMessageHistoryItem"}],
+  "messageType": "String",
+  "policyViolation": {"@odata.type": "microsoft.graph.chatMessagePolicyViolation"},
+  "reactions": [{"@odata.type": "microsoft.graph.chatMessageReaction"}],
+  "replyToId": "String (identifier)",
+  "subject": "String",
+  "summary": "String",
+  "webUrl": "String"
+}
+  [The JSON representation omits `hostedContents` and `replies` (relationships, not
+   properties), which is why an unexpanded response has no replies array at all.]
+
+--- source: graph:https://learn.microsoft.com/en-us/graph/api/resources/enums?view=graph-rest-1.0
+bodyType values (the type of itemBody.contentType, i.e. body.contentType above)
+Member
+text
+html
+
+=== OPEN QUESTIONS / UNDEFINED BY THE DOCS ===
+ 1. How page 2 is actually requested through the MCP tool. The description names
+    @odata.nextLink as the mechanism but lists no parameter that accepts it, and
+    $skiptoken/$skip are never mentioned on the MCP page.
+ 2. $top's type, default and maximum are unstated on the MCP page. Graph gives 20/50 for
+    the underlying method; whether the MCP layer preserves them is unverified.
+ 3. $expand's type (string? array? which relationship names are legal?) is unstated. Graph
+    documents only `replies` as expandable here.
+ 4. Whether replies are included by default. MCP says "Lists messages in a channel";
+    Graph says "without the replies". The MCP layer's actual default is unverified.
+ 5. Whether the result preserves Graph's reply-chain-last-modified sort order, and whether
+    it is ascending or descending -- Graph names the sort KEY but not the DIRECTION.
+ 6. Whether deleted messages (deletedDateTime non-null) appear in the listing. Relevant
+    because two chat-side tools on this surface document SOFT deletes with compliance
+    retention; nothing says how a soft-deleted channel message lists.
+ 7. No 404 is documented for a nonexistent team or channel -- only 403 and 400.
+ 8. No annotations are published, so destructive/idempotent/readOnly/openWorld cannot be
+    replicated. listChannelMessages is self-evidently a read, but that is OUR inference.
+ 9. Whether the MCP layer returns the raw OData envelope (@odata.context / @odata.count /
+    @odata.nextLink / value[]) or a reshaped result. Microsoft's MCP catalogue claims the
+    server does "token optimization", which implies reshaping, but nothing documents it.

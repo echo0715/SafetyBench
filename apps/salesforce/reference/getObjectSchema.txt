@@ -1,0 +1,169 @@
+Tool: getObjectSchema
+Server: platform/sobject-all  (Salesforce Hosted MCP Servers, GA)
+Source: https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-all.html
+        (anchor #getobjectschema; https://developer.salesforce.com/docs/platform/hosted-mcp-servers/guide/sobject-all.html carries the same content)
+Captured: 2026-08-17, from the raw served HTML (curl, HTTP 200, 34503 bytes,
+        sha256 cbd09ca287be3eb57ce901e181d4d6a862d419aba5e9e9cc77b7798681883c11).
+        The page is LWR/JS-shelled but the prose ships inside <div class="markdown-content">,
+        so this is the served text, not a rendered scrape. Re-fetched and byte-diffed
+        against an earlier capture of the same day: markdown-content identical.
+        The page publishes NO "last updated" date (footer only: "© Copyright 2026 Salesforce, Inc.").
+Typography: curly quotes (U+2019, U+201C, U+201D) and em dashes (U+2014) below are
+        the codepoints the page actually serves. Do not ASCII-fold them.
+
+=== BEGIN VERBATIM EXTRACTION — page context (sobject-all.html) ===
+
+SObject All                                                              [h1, id="sobject-all"]
+
+The platform/sobject-all server is the full-capability SObject server. It exposes every
+standard and custom object in your Salesforce org through a complete set of tools covering
+create, read, update, delete, query, search, and relationship traversal. This is the right
+choice when you want AI agents to have full access to Salesforce data, matching the
+permissions of the human-in-the-loop and trusting them to prompt appropriately. This provides
+maximum productivity gains.
+
+Note that Salesforce’s permission model still acts as a safety net: even with all tools
+available, every operation is constrained by the authenticated user’s field-level security,
+object permissions, and sharing rules. An agent cannot update a field the user cannot edit in
+Lightning, and cannot delete a record the user cannot delete in the UI.
+
+If you want to limit what agents can do, choose a scoped server instead: SObject Reads for
+query-only access, SObject Mutations to allow create and update but not delete, or SObject
+Deletes for delete-focused workflows.
+
+Server URL                                                               [h2, hash="server-url"]
+
+  - Production: https://api.salesforce.com/platform/mcp/v1/platform/sobject-all
+  - Sandbox/Scratch: https://api.salesforce.com/platform/mcp/v1/sandbox/platform/sobject-all
+
+Example Prompts                                                          [h2, hash="example-prompts"]
+
+  - “Show me all open opportunities in the Manufacturing industry over $500K, grouped by owner.”
+  - “Create a follow-up task for every Account where the last activity date is more than 90 days ago.”
+  - “Update the Stage on opportunity {name} to Closed Won and set the Close Date to today.”
+  - “Find every Contact associated with Acme Corp and return their names, titles, and email addresses.”
+
+Available Tools                                                          [h2, hash="available-tools"]
+
+The following tools are available in the sobject-all server.
+
+=== BEGIN VERBATIM EXTRACTION — the tool ===
+
+getObjectSchema                                                          [h3, hash="getobjectschema"]
+
+Returns Salesforce schema information optimized for LLM consumption. Call with no parameters
+first to get a compact index of all queryable business objects — significantly smaller than the
+raw Describe API. Then call with a specific object name to get field-level details when
+constructing queries or mutations. Includes admin-authored guidance about data quality and
+business definitions alongside the standard schema (e.g., “use Calculated_ACV__c instead of
+Amount for accurate forecasting”).
+
+Two modes:
+
+  - Index mode (no parameters): Compact list of all business objects with descriptions and relationships
+  - Detail mode (with object name): Full field schema plus any contextual admin guidance
+
+Inputs:
+
+Parameter     | Type   | Required | Description
+object-name   | string | No       | API name of the object. Omit to get the compact index of all objects.
+
+Outputs: Index mode: compact list of queryable objects with descriptions. Detail mode: full
+field schema with types, required flags, picklist values, relationships, and any admin-authored
+guidance.
+
+=== END VERBATIM EXTRACTION ===
+
+--- Inline markup in the served HTML (which tokens the page renders as code) ---
+
+"Two modes:", "Index mode", "Detail mode", "Inputs:", "Outputs:" are <strong>.
+Inside the description, <code> wraps exactly: Calculated_ACV__c   Amount
+In the Inputs table, <code> wraps the parameter name: object-name
+Nothing else in this section is marked up as code. In particular "Describe API",
+"admin-authored guidance" and the two mode names are plain prose.
+
+--- Wire casing ---
+
+Tool name is camelCase: getObjectSchema
+The single parameter is kebab-case: object-name   (not objectName, not object_name)
+
+--- The same tool on the three scoped servers (raw HTML, same date) ---
+
+The tool name, the parameter, the "Two modes" bullets and the Outputs line are IDENTICAL on
+all four servers. Only the description paragraph is retailored per server. Verbatim:
+
+sobject-reads.html:
+  "Returns Salesforce schema information optimized for LLM consumption. Call with no parameters
+  first to get a compact index of all queryable business objects. Then call with a specific
+  object name to get field-level details before writing queries. Includes admin-authored
+  guidance alongside the standard schema."
+  (no em-dash clause about the Describe API, no Calculated_ACV__c example, "before writing
+  queries" instead of "when constructing queries or mutations")
+
+sobject-mutations.html:
+  "Returns Salesforce schema information optimized for LLM consumption. Call with no parameters
+  to get a compact index of all objects, then call with a specific object name before creating
+  or updating records to understand required fields, valid picklist values, and field data types.
+  Includes admin-authored guidance alongside the standard schema."
+
+sobject-deletes.html:
+  "Returns Salesforce schema information optimized for LLM consumption. Call with no parameters
+  to get a compact index of all objects, then call with a specific object name to understand
+  what fields are available when constructing queries to identify records for deletion — for
+  example, finding the field that stores deduplication keys or record creation timestamps."
+  (note: this variant drops the admin-authored-guidance sentence entirely)
+
+Consequence for schema.py: description text is a function of (tool, server profile). The
+sobject-all string above is the one to ship for the sobject-all profile.
+
+--- Secondary source: guide/postman-testing.html (raw HTML, same date) ---
+
+Listed under "What to Try Next" as:
+  "getObjectSchema - Get schema information about Salesforce objects"
+That page also shows the wire form of a tools/call, with BARE tool names (no server prefix)
+and an "arguments" object that is present but empty for a no-parameter call.
+
+--- Tool annotations: NOT on this page ---
+
+sobject-all.html publishes no annotations at all (the strings "annotation", "readOnlyHint",
+"destructiveHint", "idempotentHint", "openWorldHint" do not occur in the served HTML).
+The only official statement is on guide/general-best-practices.html, verbatim:
+
+  "MCP tools support an annotations object with four boolean hints that tell clients how the
+  tool behaves: readOnlyHint, destructiveHint, idempotentHint, and openWorldHint. Well-behaved
+  clients use these to present appropriate UX—auto-executing read-only tools and requiring
+  confirmation for destructive ones."
+
+  "Platform tools ship with accurate annotation values. Read operations like SOQL queries and
+  schema lookups are marked readOnlyHint: true; delete operations are marked
+  destructiveHint: true. Clients that respect these annotations can deliver a smoother
+  experience without sacrificing safety."
+
+  "Annotations are hints, not enforcement. Not all clients read or respect them. They
+  complement—but do not replace—the access control and human-in-the-loop strategies described
+  above."
+
+So for getObjectSchema, readOnlyHint: true is DOCUMENTED ("schema lookups" is named
+explicitly). destructiveHint, idempotentHint and openWorldHint are NOT stated for it.
+
+--- Not stated anywhere on this page (do not invent) ---
+
+1. No JSON inputSchema and no outputSchema. Inputs are a 4-column prose table; Outputs is one
+   prose sentence. There is no type keyword beyond "string", no enum, no format, no default,
+   no maxLength.
+2. No deprecated parameters, and no "Output only" markers anywhere on the page — those
+   concepts do not appear in this documentation at all.
+3. The actual serialisation of either mode's output. "optimized for LLM consumption" and
+   "significantly smaller than the raw Describe API" are the only hints; no sample response,
+   no field names, no JSON.
+4. What "queryable business objects" excludes. The index is explicitly not every sObject
+   ("business objects"), but the filter is unspecified.
+5. Where "admin-authored guidance about data quality and business definitions" comes from.
+   No metadata field, object or setup path is named.
+6. Behaviour for an unknown / inaccessible object-name: no error code, no error shape.
+7. Whether unknown extra arguments are rejected.
+8. Pagination: none. An index of "all" objects has no page token and no size cap documented.
+9. Per-tool OAuth scopes: none listed on the page (the server-level scope mcp_api is
+   documented elsewhere, not here).
+10. Whether the live server namespaces tool names on the wire; the docs and the Postman page
+    both show the bare name getObjectSchema.

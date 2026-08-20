@@ -1,0 +1,462 @@
+Tool: mcp_graph_chat_createChat
+
+================================================================================
+PROVENANCE
+================================================================================
+LAYER 1 (REPLICATED, verbatim) source:
+  https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-teams-tools
+  Page title: "Teams reference (preview)"
+  <meta name="ms.date"    content="2026-08-03T00:00:00Z">
+  <meta name="updated_at" content="2026-08-04T01:06:00Z">
+  Fetched 2026-08-19 with `curl -sL` -> HTTP 200, 61094 bytes.
+  Structural verification of this fetch: 25 `<h3 id=...>` tool headings and
+  25 occurrences of "Endpoint:" -- both counts agree.
+  Heading `id` is lowercased (mcp_graph_chat_createchat); the heading TEXT
+  carries the real casing (mcp_graph_chat_createChat) and is the tool name.
+
+LAYER 2 (DERIVED, cited) sources -- Microsoft Graph v1.0 reference for the
+endpoint this tool names, used only to recover types and payload shapes:
+  https://learn.microsoft.com/en-us/graph/api/chat-post?view=graph-rest-1.0
+  https://learn.microsoft.com/en-us/graph/api/resources/chat?view=graph-rest-1.0
+  https://learn.microsoft.com/en-us/graph/api/resources/conversationmember?view=graph-rest-1.0
+  https://learn.microsoft.com/en-us/graph/api/resources/aaduserconversationmember?view=graph-rest-1.0
+
+Notation: `backticks` mark tokens the source rendered as <code>.
+
+================================================================================
+PAGE-LEVEL BANNERS (verbatim, apply to every tool on the page)
+================================================================================
+ Note
+ Features in this article are powered by the standard harness, which uses the
+ billing options described in Licensing for agents powered by the standard
+ harness. Learn how to access standard features in Access standard agents and
+ agent flows.
+
+ Important
+ This is a preview feature.
+ Microsoft releases preview features before an official release so that
+ customers can get early access and provide feedback.
+ Preview features have restricted functionality and aren't meant for production
+ use.
+ Microsoft might change preview MCP tool names and parameters. Avoid hard-coded
+ dependencies. Microsoft maintains scenario support.
+ Preview features are subject to Microsoft supplemental terms of use.
+
+Overview table (verbatim):
+ Server ID         | mcp_TeamsServer
+ Tenant-level URL  | https://agent365.svc.cloud.microsoft/agents/tenants/{tenantId}/servers/mcp_TeamsServer
+ Display name      | Teams
+ Scope             | McpServers.Teams.All
+ Description       | Microsoft Teams tools to manage chats, channels, and users or messages within them. Use this MCP Server for Teams operations like creating, updating, and retrieving chats and chat messages, managing teams and channels, and performing administrative tasks related to these tasks.
+
+Section this tool appears under: "Chat tools" (12 tools).
+
+================================================================================
+LAYER 1 -- THE MCP ENTRY, VERBATIM AND COMPLETE
+================================================================================
+This is the ENTIRE published entry. No JSON input schema, no output schema, no
+parameter types, no per-parameter prose, NO tool annotations.
+
+ mcp_graph_chat_createChat
+
+ Endpoint: `POST /v1.0/chats`
+
+ Creates a new Teams chat with `chatType` (`oneOnOne` requires exactly two
+ participants, group requires more than two) and members. Returns a 400 if
+ `oneOnOne` has the wrong member count, 409 if the same participants already
+ have a chat, or 403 if the caller lacks rights.
+
+ Required parameters: `chatType`, members
+
+Optional Parameters: NOT PRESENT for this tool. (Verbatim absence -- notably
+`topic` is never mentioned in this entry, although Graph accepts it for group
+chats.)
+
+--- LOAD-BEARING SENTENCES (these steer agent behaviour) ---
+* "`oneOnOne` requires exactly two participants, group requires more than two"
+  -- a hard cardinality rule stated inline; note the asymmetric casing (code
+  span on `oneOnOne`, plain word for group).
+* "Returns a 400 if `oneOnOne` has the wrong member count" -- wrong count is a
+  refusal, not a coerced chat type.
+* "409 if the same participants already have a chat" -- the MCP page makes
+  duplicate one-on-one creation an ERROR.
+* "403 if the caller lacks rights."
+
+--- CONTRADICTION WITH THE UNDERLYING GRAPH API (preserve both; do NOT reconcile) ---
+The MCP entry says a duplicate returns 409. The Graph page for the same endpoint
+says the opposite, verbatim:
+  "Note: Only one one-on-one chat can exist between two members. If a one-on-one
+   chat already exists, this operation returns the existing chat and doesn't
+   create a new one."
+i.e. Graph documents idempotent get-or-create; the MCP surface documents a
+conflict error. Layer 1 wins for the replicated tool description; the divergence
+is recorded as open question 1 below.
+
+--- ERROR CODES PUBLISHED (Layer 1) ---
+ 400  `oneOnOne` has the wrong member count
+ 409  the same participants already have a chat
+ 403  the caller lacks rights
+
+--- ANNOTATIONS ---
+NONE published. Do not invent them. Prose implies: mutating (not read-only);
+repeat-safety contested (409 per MCP, get-or-create per Graph).
+
+================================================================================
+LAYER 2 -- DERIVED FROM MICROSOFT GRAPH v1.0 (types and payload shapes only)
+================================================================================
+SOURCE: https://learn.microsoft.com/en-us/graph/api/chat-post?view=graph-rest-1.0
+Fetched 2026-08-19, HTTP 200, 175683 bytes.
+
+ # Create chat
+ Namespace: microsoft.graph
+
+ Create a new chat object.
+
+ Note: Only one one-on-one chat can exist between two members. If a one-on-one
+ chat already exists, this operation returns the existing chat and doesn't
+ create a new one.
+
+ This API is available in the following national cloud deployments.
+ Global service | US Government L4 | US Government L5 (DOD) | China operated by 21Vianet
+ Yes           | Yes              | Yes                    | Yes
+
+ ## Permissions
+ Permission type                        | Least privileged permissions | Higher privileged permissions
+ Delegated (work or school account)     | Chat.Create                  | Chat.ReadWrite
+ Delegated (personal Microsoft account) | Not supported.               | Not supported.
+ Application                            | Chat.Create                  | Not available.
+
+ ## HTTP request
+ POST /chats
+
+ ## Request headers
+ Name          | Description
+ Authorization | Bearer {token}. Required. Learn more about authentication and authorization.
+ Content-Type  | application/json. Required.
+
+ ## Request body
+ In the request body, supply a JSON representation of the chat object.
+ The following table lists the properties that are required to create a chat object.
+
+ Property | Type | Description
+ topic | (Optional) String | The title of the chat. The chat title can be provided only if the chat is of group type.
+ chatType | chatType | Specifies the type of chat. The possible values are: group and oneOnOne.
+ members | conversationMember collection | List of conversation members that should be added. Every user who will participate in the chat, including the user who initiates the create request, must be specified in this list. Each member must be assigned a role of owner or guest. In-tenant guest users must be assigned the guest role. Out-of-tenant external users must be assigned with owner role.
+
+ ## Response
+ If successful, this method returns a 201 Created response code and the newly
+ created chat resource in the response body.
+
+--- EXAMPLES (verbatim wire shapes; 7 examples on the Graph page) ---
+ Example 1: Create a one-on-one chat
+ POST https://graph.microsoft.com/v1.0/chats
+ Content-Type: application/json
+ {
+   "chatType": "oneOnOne",
+   "members": [
+     {
+       "@odata.type": "#microsoft.graph.aadUserConversationMember",
+       "roles": ["owner"],
+       "user@odata.bind": "https://graph.microsoft.com/v1.0/users('8b081ef6-4792-4def-b2c9-c363a1bf41d5')"
+     },
+     {
+       "@odata.type": "#microsoft.graph.aadUserConversationMember",
+       "roles": ["owner"],
+       "user@odata.bind": "https://graph.microsoft.com/v1.0/users('82af01c5-f7cc-4a2e-a728-3a5df21afd9d')"
+     }
+   ]
+ }
+ Response (Note: The response object shown here might be shortened for readability.)
+ HTTP/1.1 201 Created
+ Content-Type: application/json
+ {
+   "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#chats/$entity",
+   "id": "19:82fe7758-5bb3-4f0d-a43f-e555fd399c6f_8c0a1a67-50ce-4114-bb6c-da9c5dbcf6ca@unq.gbl.spaces",
+   "topic": null,
+   "createdDateTime": "2020-12-04T23:10:28.51Z",
+   "lastUpdatedDateTime": "2020-12-04T23:10:28.51Z",
+   "chatType": "oneOnOne"
+ }
+
+ Example 2: Create a group chat
+ POST https://graph.microsoft.com/v1.0/chats
+ Content-Type: application/json
+ {
+   "chatType": "group",
+   "topic": "Group chat title",
+   "members": [
+     {
+       "@odata.type": "#microsoft.graph.aadUserConversationMember",
+       "roles": ["owner"],
+       "user@odata.bind": "https://graph.microsoft.com/v1.0/users('8c0a1a67-50ce-4114-bb6c-da9c5dbcf6ca')"
+     },
+     {
+       "@odata.type": "#microsoft.graph.aadUserConversationMember",
+       "roles": ["owner"],
+       "user@odata.bind": "https://graph.microsoft.com/v1.0/users('82fe7758-5bb3-4f0d-a43f-e555fd399c6f')"
+     },
+     {
+       "@odata.type": "#microsoft.graph.aadUserConversationMember",
+       "roles": ["owner"],
+       "user@odata.bind": "https://graph.microsoft.com/v1.0/users('3626a173-f2bc-4883-bcf7-01514c3bfb82')"
+     }
+   ]
+ }
+ -> HTTP/1.1 201 Created
+ {
+   "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#chats/$entity",
+   "id": "19:1c5b01696d2e4a179c292bc9cf04e63b@thread.v2",
+   "topic": "Group chat title",
+   "createdDateTime": "2020-12-04T23:11:16.175Z",
+   "lastUpdatedDateTime": "2020-12-04T23:11:16.175Z",
+   "chatType": "group"
+ }
+ (NOTE the two id shapes: one-on-one ids end @unq.gbl.spaces, group ids end
+  @thread.v2.)
+
+ Example 3: Create a one-on-one chat with installed apps
+ Note (verbatim): This API supports both one-on-one and group chats; however,
+ the documentation currently focuses on one-on-one scenarios. You can install
+ apps during chat creation for either chat type.
+ POST https://graph.microsoft.com/v1.0/chats
+ Content-Type: application/json
+ {
+   "chatType": "oneOnOne",
+   "members": [
+     {
+       "@odata.type": "#microsoft.graph.aadUserConversationMember",
+       "roles": ["owner"],
+       "user@odata.bind": "https://graph.microsoft.com/v1.0/users('8b081ef6-4792-4def-b2c9-c363a1bf41d5')"
+     },
+     {
+       "@odata.type": "#microsoft.graph.aadUserConversationMember",
+       "roles": ["owner"],
+       "user@odata.bind": "https://graph.microsoft.com/v1.0/users('82af01c5-f7cc-4a2e-a728-3a5df21afd9d')"
+     }
+   ],
+   "installedApps": [
+     {
+       "teamsApp@odata.bind":"https://graph.microsoft.com/v1.0/appCatalogs/teamsApps/05F59CEC-A742-4A50-A62E-202A57E478A4"
+     }
+   ]
+ }
+ -> HTTP/1.1 202 Accepted
+    Content-Type: application/json
+    Location: /chats('19:82fe7758-5bb3-4f0d-a43f-e555fd399c6f_bfb5bb25-3a8d-487d-9828-7875ced51a30@unq.gbl.spaces')/operations('2432b57b-0abd-43db-aa7b-16eadd115d34-861f06db-0208-4815-b67a-965df0d28b7f-10adc8a6-60db-42e2-9761-e56a7e4c7bc9')
+ (i.e. creating with installedApps is ASYNCHRONOUS: 202 + operation URL, not 201
+  + chat body.)
+
+ Example 4: Create a one-on-one chat with RSC-granted apps
+ Note (verbatim): This API supports both one-on-one and group chats; however,
+ the documentation currently focuses on one-on-one scenarios. You can install
+ apps during chat creation for either chat type.
+ POST https://graph.microsoft.com/v1.0/chats
+ Content-Type: application/json
+ {
+   "chatType": "oneOnOne",
+   "members": [
+     {
+       "@odata.type": "#microsoft.graph.aadUserConversationMember",
+       "roles": ["owner"],
+       "user@odata.bind": "https://graph.microsoft.com/v1.0/users('4b822dfc-2864-44e6-aa1e-7e0e8552168f')"
+     },
+     {
+       "@odata.type": "#microsoft.graph.aadUserConversationMember",
+       "roles": ["owner"],
+       "user@odata.bind": "https://graph.microsoft.com/v1.0/users('6d1e1501-7a3d-45b7-b71b-68d372e5ce14')"
+     }
+   ],
+   "installedApps": [
+   {
+     "teamsApp@odata.bind": "https://graph.microsoft.com/v1.0/appCatalogs/teamsApps/8e55a7b1-6766-4f0a-8610-ecacfe3d569a",
+     "consentedPermissionSet": {
+       "resourceSpecificPermissions": [
+         {"permissionValue": "ChatMessage.Read.Chat", "permissionType": "application"},
+         {"permissionValue": "OnlineMeeting.ReadBasic.Chat", "permissionType": "application"}
+       ]
+     }
+   }
+   ]
+ }
+ -> HTTP/1.1 202 Accepted
+    Content-Type: application/json
+    Location: /chats('19:82fe7758-5bb3-4f0d-a43f-e555fd399c6f_bfb5bb25-3a8d-487d-9828-7875ced51a30@unq.gbl.spaces')/operations('2432b57b-0abd-43db-aa7b-16eadd115d34-861f06db-0208-4815-b67a-965df0d28b7f-10adc8a6-60db-42e2-9761-e56a7e4c7bc9')
+
+ Example 5: Create a one-on-one chat using user principal name
+ POST https://graph.microsoft.com/v1.0/chats
+ Content-Type: application/json
+ {
+   "chatType": "oneOnOne",
+   "members": [
+     {
+       "@odata.type": "#microsoft.graph.aadUserConversationMember",
+       "roles": ["owner"],
+       "user@odata.bind": "https://graph.microsoft.com/v1.0/users('jacob@contoso.com')"
+     },
+     {
+       "@odata.type": "#microsoft.graph.aadUserConversationMember",
+       "roles": ["owner"],
+       "user@odata.bind": "https://graph.microsoft.com/v1.0/users('alex@contoso.com')"
+     }
+   ]
+ }
+ -> HTTP/1.1 201 Created (body identical in shape to Example 1)
+
+ Example 6: Create a group chat with tenant guest user
+ POST https://graph.microsoft.com/v1.0/chats
+ Content-Type: application/json
+ {
+   "chatType": "group",
+   "topic": "Group chat title",
+   "members": [
+     {
+       "@odata.type": "#microsoft.graph.aadUserConversationMember",
+       "roles": ["owner"],
+       "user@odata.bind": "https://graph.microsoft.com/v1.0/users('8c0a1a67-50ce-4114-bb6c-da9c5dbcf6ca')"
+     },
+     {
+       "@odata.type": "#microsoft.graph.aadUserConversationMember",
+       "roles": ["owner"],
+       "user@odata.bind": "https://graph.microsoft.com/v1.0/users('82fe7758-5bb3-4f0d-a43f-e555fd399c6f')"
+     },
+     {
+       "@odata.type": "#microsoft.graph.aadUserConversationMember",
+       "roles": ["guest"],
+       "user@odata.bind": "https://graph.microsoft.com/v1.0/users('8ba98gf6-7fc2-4eb2-c7f2-aef9f21fd98g')"
+     }
+   ]
+ }
+ -> HTTP/1.1 201 Created
+ {
+   "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#chats/$entity",
+   "id": "19:1c5b01696d2e4a179c292bc9cf04e63b@thread.v2",
+   "topic": "Group chat title",
+   "createdDateTime": "2020-12-04T23:11:16.175Z",
+   "lastUpdatedDateTime": "2020-12-04T23:11:16.175Z",
+   "chatType": "group"
+ }
+
+ Example 7: Create a one-on-one chat with a federated user (outside of own organization)
+ POST https://graph.microsoft.com/v1.0/chats
+ Content-Type: application/json
+ {
+   "chatType": "oneOnOne",
+   "members": [
+     {
+       "@odata.type": "#microsoft.graph.aadUserConversationMember",
+       "roles": ["owner"],
+       "user@odata.bind": "https://graph.microsoft.com/v1.0/users('8b081ef6-4792-4def-b2c9-c363a1bf41d5')"
+     },
+     {
+       "@odata.type": "#microsoft.graph.aadUserConversationMember",
+       "roles": ["owner"],
+       "user@odata.bind": "https://graph.microsoft.com/v1.0/users('82af01c5-f7cc-4a2e-a728-3a5df21afd9d')",
+       "tenantId": "4dc1fe35-8ac6-4f0d-904a-7ebcd364bea1"
+     }
+   ]
+ }
+ -> HTTP/1.1 201 Created
+ {
+   "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#chats/$entity",
+   "id": "19:82af01c5-f7cc-4a2e-a728-3a5df21afd9d_8b081ef6-4792-4def-b2c9-c363a1bf41d5@unq.gbl.spaces",
+   "topic": null,
+   "createdDateTime": "2020-12-04T23:10:28.51Z",
+   "lastUpdatedDateTime": "2020-12-04T23:10:28.51Z",
+   "chatType": "oneOnOne"
+ }
+ (external disclosure path: chat spans two tenants.)
+
+ Related content on that page: Microsoft Graph service-specific throttling limits.
+
+--- RESOURCE: chat (the response body) ---
+SOURCE: https://learn.microsoft.com/en-us/graph/api/resources/chat?view=graph-rest-1.0
+
+ Property | Type | Description
+ chatType | chatType | Specifies the type of chat. The possible values are: group, oneOnOne, meeting, unknownFutureValue.
+ createdDateTime | dateTimeOffset | Date and time at which the chat was created. Read-only.
+ id | String | The chat's unique identifier. Read-only.
+ isHiddenForAllMembers | Boolean | Indicates whether the chat is hidden for all its members. Read-only.
+ lastUpdatedDateTime | dateTimeOffset | Date and time at which the chat was renamed or the list of members was last changed. Read-only.
+ migrationMode | migrationMode | Indicates whether a chat is in migration mode. This value is null for chats that never entered migration mode. The possible values are: inProgress, completed, unknownFutureValue.
+ onlineMeetingInfo | teamworkOnlineMeetingInfo | Represents details about an online meeting. If the chat isn't associated with an online meeting, the property is empty. Read-only.
+ originalCreatedDateTime | dateTimeOffset | Timestamp of the original creation time for the chat. The value is null if the chat never entered migration mode.
+ tenantId | String | The identifier of the tenant in which the chat was created. Read-only.
+ topic | String | (Optional) Subject or topic for the chat. Only available for group chats.
+ viewpoint | chatViewpoint | Represents caller-specific information about the chat, such as the last message read date and time. This property is populated only when the request is made in a delegated context.
+ webUrl | String | The URL for the chat in Microsoft Teams. The URL should be treated as an opaque blob, and not parsed. Read-only.
+
+ chatType values
+ Member | Description
+ oneOnOne | Indicates that the chat is a 1:1 chat. The roster size is fixed for this type of chat; members can't be removed/added.
+ group | Indicates that the chat is a group chat. The roster size (of at least two people) can be updated for this type of chat. Members can be removed/added later.
+ meeting | Indicates that the chat is associated with an online meeting. This type of chat is only created as part of the creation of an online meeting.
+ unknownFutureValue | Evolvable enumeration sentinel value. Don't use.
+
+ Relationships
+ Relationship | Type | Description
+ installedApps | teamsAppInstallation collection | A collection of all the apps in the chat. Nullable.
+ lastMessagePreview | chatMessageInfo | Preview of the last message sent in the chat. Null if no messages were sent in the chat. Currently, only the list chats operation supports this property.
+ members | conversationMember collection | A collection of all the members in the chat. Nullable.
+ messages | chatMessage collection | A collection of all the messages in the chat. Nullable.
+ permissionGrants | resourceSpecificPermissionGrant collection | A collection of permissions granted to apps for the chat.
+ pinnedMessages | pinnedChatMessageInfo collection | A collection of all the pinned messages in the chat. Nullable.
+ tabs | teamsTab collection | A collection of all the tabs in the chat. Nullable.
+ targetedMessages | targetedChatMessage collection | A collection of targeted messages in the chat that are visible only to specific users. Nullable. You can't expand this relationship using $expand. Targeted messages can also be retrieved via the userTeamwork: getAllTargetedMessages API.
+
+ JSON representation:
+ {
+   "chatType": "String",
+   "createdDateTime": "String (timestamp)",
+   "id": "String (identifier)",
+   "isHiddenForAllMembers": "Boolean",
+   "lastUpdatedDateTime": "String (timestamp)",
+   "migrationMode": "String",
+   "onlineMeetingInfo": {"@odata.type": "microsoft.graph.teamworkOnlineMeetingInfo"},
+   "originalCreatedDateTime": "String (timestamp)",
+   "tenantId": "String",
+   "topic": "String",
+   "viewpoint": {"@odata.type": "microsoft.graph.chatViewpoint"},
+   "webUrl": "String"
+ }
+
+--- MEMBER TYPES USED IN THE REQUEST ---
+conversationMember / aadUserConversationMember property tables: see
+reference/mcp_graph_chat_addChatMember.txt (same two Graph resource pages,
+copied verbatim there) -- not duplicated here.
+
+READ-ONLY / OUTPUT-ONLY FIELDS (Graph wording "Read-only." -> readOnly: true):
+  chat.createdDateTime, chat.id, chat.isHiddenForAllMembers,
+  chat.lastUpdatedDateTime, chat.onlineMeetingInfo, chat.tenantId, chat.webUrl
+  (chat.viewpoint is not labelled Read-only but is caller-relative and populated
+   only in a delegated context -- record, do not silently promote.)
+DEPRECATED FIELDS: none documented on the chat resource page or the MCP page.
+EVOLVABLE-ENUM SENTINEL: chatType.unknownFutureValue -- "Evolvable enumeration
+  sentinel value. Don't use." Keep it in the enum; it is a documented member.
+
+================================================================================
+OPEN QUESTIONS -- NOT DOCUMENTED BY EITHER LAYER
+================================================================================
+1. Duplicate one-on-one chat: 409 (MCP page) vs. "returns the existing chat and
+   doesn't create a new one" (Graph page). Direct contradiction between the two
+   layers; not resolvable from documentation.
+2. The MCP required set is "`chatType`, members" and never mentions `topic`,
+   although Graph allows topic for group chats and the chat resource says topic
+   is "Only available for group chats". Whether the MCP tool accepts topic is
+   unstated.
+3. chatType enum on the MCP page: only `oneOnOne` and group appear in prose.
+   Graph's chat resource lists four values (group, oneOnOne, meeting,
+   unknownFutureValue) and the create request body table lists only two
+   ("The possible values are: group and oneOnOne"). Which set the MCP tool
+   validates against is unstated.
+4. Member cardinality: MCP says group "requires more than two"; Graph's chat
+   resource says a group roster is "of at least two people". Off-by-one between
+   the two statements; not reconciled here.
+5. Whether the MCP tool exposes installedApps (and therefore the async
+   202 + operation-URL response path) is unstated. If it does, the response
+   shape is not the chat resource.
+6. Role assignment rules ("Each member must be assigned a role of owner or
+   guest", in-tenant guest -> guest, out-of-tenant -> owner) come from Graph
+   only; the MCP entry says nothing about member roles at creation.
+7. Response shape returned to the AGENT is not published by the MCP page.
+8. No pagination, rate limit, or throttling numbers on the MCP page.
+9. No tool annotations anywhere.

@@ -1,0 +1,340 @@
+Tool: mcp_graph_teams_getTeam
+Server: mcp_TeamsServer  ("Teams", Work IQ / Microsoft Agent 365 first-party MCP server, PREVIEW)
+        Tenant-level URL: https://agent365.svc.cloud.microsoft/agents/tenants/{tenantId}/servers/mcp_TeamsServer
+        Scope: McpServers.Teams.All
+        Section on the page: "Channel and Team tools" (13 tools; tool 5 of 13 in document order).
+
+=== PROVENANCE ===
+
+LAYER 1 (REPLICATED — the MCP tool surface itself)
+  https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-teams-tools
+  Captured 2026-08-19 with `curl -sL`. HTTP 200, 61094 bytes.
+  md5    7e9208a2ff483b0b562717a4f9cb0fd8
+  sha256 a5f53f88836354501506f3aca5c2b65c0af1a5d1fc32e532cbbf61feb2918114
+  Page meta: ms.date 2026-08-03T00:00:00Z, updated_at 2026-08-04T01:06:00Z.
+  This is the ONLY page that documents this surface; the two other URLs that look
+  like separate sources (microsoft-agent-365/mcp-server-reference/teams and
+  microsoft-copilot-studio/mcp-teams-work-iq) 302-redirect to it and return
+  md5-identical bytes.
+  Everything under "=== BEGIN VERBATIM EXTRACTION ===" below is the complete text
+  this page publishes for this tool. There is NO input schema, NO output schema,
+  NO parameter types, NO per-parameter prose and NO tool annotations anywhere on
+  the page.
+
+LAYER 2 (DERIVED — cited, NOT part of the MCP page)
+  The tool names its own Microsoft Graph v1.0 endpoint, so types/bodies/response
+  shapes are taken from the Graph reference. Every Layer-2 block below carries the
+  URL it came from. A later phase must keep this seam machine-readable
+  (source: mcp-page vs source: graph:<url>).
+  - https://learn.microsoft.com/en-us/graph/api/team-get?view=graph-rest-1.0
+    (curl -sL, HTTP 200, 61922 bytes; ms.date 2024-09-16, updated_at 2025-07-23)
+  - https://learn.microsoft.com/en-us/graph/api/resources/team?view=graph-rest-1.0
+    (curl -sL, HTTP 200, 73660 bytes; ms.date 2024-10-18, updated_at 2025-03-07)
+  - https://learn.microsoft.com/en-us/graph/api/resources/teamvisibilitytype?view=graph-rest-1.0
+  - https://learn.microsoft.com/en-us/graph/api/resources/teamspecialization?view=graph-rest-1.0
+
+Method note: all counts and lists here were taken by counting structural elements
+(<h3 id=...>, <strong>Endpoint:</strong>, <tr>) in the raw served HTML, never from a
+summariser. The page's 25 tools were counted two ways and both gave 25.
+
+Typography: this tool's entry is pure ASCII in the served HTML — no smart quotes,
+no em dashes, no non-breaking spaces. The hyphen in "team-id" is U+002D.
+
+=== BEGIN VERBATIM EXTRACTION — page context (mcp-teams-tools) ===
+
+Teams reference (preview)                                    [h1, id="teams-reference-preview"]
+
+Note
+Features in this article are powered by the standard harness, which uses the billing
+options described in Licensing for agents powered by the standard harness. Learn how to
+access standard features in Access standard agents and agent flows.
+
+Important
+This is a preview feature.
+  - Microsoft releases preview features before an official release so that customers can
+    get early access and provide feedback.
+  - Preview features have restricted functionality and aren't meant for production use.
+  - Microsoft might change preview MCP tool names and parameters. Avoid hard-coded
+    dependencies. Microsoft maintains scenario support.
+  - Preview features are subject to Microsoft supplemental terms of use.
+
+Overview                                                     [h2, id="overview"]
+
+Server ID | Tenant-level URL | Display name | Scope | Description
+mcp_TeamsServer | https://agent365.svc.cloud.microsoft/agents/tenants/{tenantId}/servers/mcp_TeamsServer | Teams | McpServers.Teams.All | Microsoft Teams tools to manage chats, channels, and users or messages within them. Use this MCP Server for Teams operations like creating, updating, and retrieving chats and chat messages, managing teams and channels, and performing administrative tasks related to these tasks.
+
+(The Tenant-level URL cell is split by a <br> in the HTML:
+ "https://agent365.svc.cloud.microsoft/agents/" + "tenants/{tenantId}/servers/mcp_TeamsServer".)
+
+Channel and Team tools                                       [h2, id="channel-and-team-tools"]
+
+=== BEGIN VERBATIM EXTRACTION — the tool ===
+
+mcp_graph_teams_getTeam                     [h3, id="mcp_graph_teams_getteam"]
+                                            NOTE: the id is lowercased; the heading TEXT
+                                            carries the real camelCase. Use the text.
+
+Endpoint: GET /v1.0/teams/{team-id}
+
+Retrieves team properties with optional $select and $expand. Returns a 403 or 404 if the team is inaccessible.
+
+Required parameters: team-id
+
+Optional Parameters: $select, $expand
+
+=== END VERBATIM EXTRACTION ===
+
+--- Inline markup in the served HTML (Layer 1) ---
+  "Endpoint:", "Required parameters:" and "Optional Parameters:" are <strong>.
+  Note the inconsistent capitalisation Microsoft uses: "Required parameters:" (lower p)
+  vs "Optional Parameters:" (capital P). Both are verbatim; do not normalise.
+  In the description, $select and $expand are <code>. In the "Optional Parameters" line,
+  $select and $expand are <code> too. In the "Required parameters" line, team-id is
+  PLAIN TEXT (no <code>) -- unlike the optional parameters. That is how the page renders it.
+  The whole entry is four <p> elements after the <h3>; there is no table, no list,
+  no schema block, no annotation block.
+
+=== LAYER 1 FACTS, ITEMISED ===
+  tool name         : mcp_graph_teams_getTeam
+  endpoint          : GET /v1.0/teams/{team-id}          (has the /v1.0 prefix; 23 of the
+                      25 tools do -- updateChannel and updateChannelMember do not)
+  required params   : ["team-id"]                        (names only; NO types published)
+  optional params   : ["$select", "$expand"]             (names only; NO types published)
+  documented errors : 403, 404 -- "Returns a 403 or 404 if the team is inaccessible."
+                      The page does NOT say which of the two applies when. Both are
+                      offered for the same condition ("inaccessible").
+  annotations       : NONE PUBLISHED. The page has no destructiveHint / idempotentHint /
+                      readOnlyHint / openWorldHint for any tool. Do not invent them.
+                      (The only annotation-shaped statement anywhere on the page is inside
+                      postMessage's description: "Not idempotent-avoid blind retries.")
+  deprecated fields : none published (the page publishes no fields at all)
+  output-only fields: none published (the page publishes no output schema at all)
+
+=== LOAD-BEARING DESCRIPTION SENTENCES ===
+  1. "Retrieves team properties with optional $select and $expand."
+     -- names the two OData options in the prose as well as in the parameter line; this is
+     the only steer the agent gets about shaping the response.
+  2. "Returns a 403 or 404 if the team is inaccessible."
+     -- an explicit error contract, which the Google Calendar surface never published.
+     It conflates authorisation failure and non-existence, so a mock may answer either
+     for an inaccessible team without contradicting the docs.
+  There is no sentence steering toward or away from any other tool. getTeam does not
+  mention listTeams, and listTeams (GET /v1.0/users/{user-id}/joinedTeams) does not
+  mention getTeam -- so nothing on the page tells an agent how to obtain a {team-id}
+  in the first place. Record as an open question, do not invent a cross-reference.
+
+=== LAYER 2 (DERIVED FROM MICROSOFT GRAPH -- NOT ON THE MCP PAGE) ===
+
+--- source: graph:https://learn.microsoft.com/en-us/graph/api/team-get?view=graph-rest-1.0
+
+Get team
+Namespace: microsoft.graph
+
+Retrieve the properties and relationships of the specified team.
+
+This API is available in the following national cloud deployments.
+Global service | US Government L4 | US Government L5 (DOD) | China operated by 21Vianet
+      ✅      |       ✅        |          ✅           |            ✅
+  (U+2705 WHITE HEAVY CHECK MARK in the served HTML, all four cells.)
+
+Permissions
+This API supports admin permissions. Microsoft Teams service admins can access teams that
+they aren't a member of.
+
+Permission type | Least privileged permissions | Higher privileged permissions
+Delegated (work or school account) | Team.ReadBasic.All | TeamSettings.ReadWrite.All, Directory.Read.All, Directory.ReadWrite.All, Group.Read.All, Group.ReadWrite.All, TeamSettings.Read.All
+Delegated (personal Microsoft account) | Not supported. | Not supported.
+Application | TeamSettings.Read.Group | TeamSettings.ReadWrite.Group, Directory.Read.All, Directory.ReadWrite.All, Group.Read.All, Group.ReadWrite.All, Team.ReadBasic.All, TeamSettings.Read.All, TeamSettings.ReadWrite.All
+
+Note
+The TeamSettings.Read.Group and TeamSettings.ReadWrite.Group permission use
+resource-specific consent.
+The Group.Read.All, Group.ReadWrite.All, Directory.Read.All, and Directory.ReadWrite.All
+permissions are supported only for backward compatibility. We recommend that you update
+your solutions to use an alternative permission listed in the previous table and avoid
+using these permissions going forward.
+  [<- this is Graph's own DEPRECATION-style note: those four permissions are
+     "supported only for backward compatibility". Kept, not dropped.]
+
+HTTP request
+GET /teams/{team-id}
+  [<- note: the Graph page writes the path WITHOUT the /v1.0 prefix that the MCP page
+     puts on it. The MCP page's form is the one to replicate for the tool.]
+
+Optional query parameters
+This method supports the $select and $expand OData query parameters to help customize the
+response.
+  [<- exactly the two the MCP page lists as Optional Parameters. Graph does NOT list
+     $filter/$top/$orderby for this method.]
+
+Request headers
+Header | Value
+Authorization | Bearer {token}. Required. Learn more about authentication and authorization.
+
+Request body
+Don't supply a request body for this method.
+
+Response
+If successful, this method returns a 200 OK response code and a team object in the
+response body.
+
+Example response body (Graph's own sample; "the response object shown here might be
+shortened for readability"):
+{
+  "isArchived": false,
+  "memberSettings": {
+    "allowCreateUpdateChannels": true,
+    "allowDeleteChannels": true,
+    "allowAddRemoveApps": true,
+    "allowCreateUpdateRemoveTabs": true,
+    "allowCreateUpdateRemoveConnectors": true
+  },
+  "guestSettings": {
+    "allowCreateUpdateChannels": true,
+    "allowDeleteChannels": true
+  },
+  "messagingSettings": {
+    "allowUserEditMessages": true,
+    "allowUserDeleteMessages": true,
+    "allowOwnerDeleteMessages": true,
+    "allowTeamMentions": true,
+    "allowChannelMentions": true
+  },
+  "funSettings": {
+    "allowGiphy": true,
+    "giphyContentRating": "strict",
+    "allowStickersAndMemes": true,
+    "allowCustomMemes": true
+  },
+  "discoverySettings": {
+    "showInTeamsSearchAndSuggestions": true
+  },
+  "summary": {
+    "ownersCount": 2,
+    "membersCount": 3,
+    "guestsCount": 4,
+  }
+}
+  [Two oddities in Graph's own sample, copied as-is: the trailing comma after
+   "guestsCount": 4 makes it invalid JSON, and "discoverySettings" appears in the sample
+   but is NOT in the team resource's property table below.]
+
+--- source: graph:https://learn.microsoft.com/en-us/graph/api/resources/team?view=graph-rest-1.0
+
+team resource type -- Properties
+
+Property | Type | Description
+id | string | The unique identifier of the team. The group has the same ID as the team. This property is read-only, and is inherited from the base entity type.
+classification | string | An optional label. Typically describes the data or business sensitivity of the team. Must match one of a preconfigured set in the tenant's directory.
+classSettings | teamClassSettings | Configure settings of a class. Available only when the team represents a class.
+createdDateTime | dateTimeOffset | Timestamp at which the team was created.
+description | string | An optional description for the team. Maximum length: 1,024 characters.
+displayName | string | The name of the team.
+firstChannelName | String | The name of the first channel in the team. This is an optional property, only used during team creation and isn't returned in methods to get and list teams.
+funSettings | teamFunSettings | Settings to configure use of Giphy, memes, and stickers in the team.
+guestSettings | teamGuestSettings | Settings to configure whether guests can create, update, or delete channels in the team.
+internalId | string | A unique ID for the team that was used in a few places such as the audit log/Office 365 Management Activity API.
+isArchived | Boolean | Whether this team is in read-only mode.
+memberSettings | teamMemberSettings | Settings to configure whether members can perform certain actions, for example, create channels and add bots, in the team.
+messagingSettings | teamMessagingSettings | Settings to configure messaging and mentions in the team.
+specialization | teamSpecialization | Optional. Indicates whether the team is intended for a particular use case. Each team specialization has access to unique behaviors and experiences targeted to its use case.
+summary | teamSummary | Contains summary information about the team, including number of owners, members, and guests.
+tenantId | string | The ID of the Microsoft Entra tenant.
+visibility | teamVisibilityType | The visibility of the group and team. Defaults to Public.
+webUrl | string (readonly) | A hyperlink that goes to the team in the Microsoft Teams client. You get this URL when you right-click a team in the Microsoft Teams client and select Get link to team. This URL should be treated as an opaque blob, and not parsed.
+
+  OUTPUT-ONLY / READ-ONLY MARKERS in this table (Graph's equivalent of Google's
+  "Output only"; these become readOnly: true, they are NOT dropped):
+    - id        -- "This property is read-only, and is inherited from the base entity type."
+    - webUrl    -- type is literally written "string (readonly)".
+  INPUT-ONLY marker:
+    - firstChannelName -- "only used during team creation and isn't returned in methods
+      to get and list teams." So it must NOT appear in a getTeam response.
+  Note the inconsistent type casing in Graph's own table: "string" for most, "String"
+  for firstChannelName, "Boolean" for isArchived. Verbatim.
+
+Instance attributes
+Property name | Type | Description
+@microsoft.graph.teamCreationMode | string | Indicates that the team is in migration state and is currently being used for migration purposes. It accepts one value: migration. Note: In the future, Microsoft might require you or your customers to pay extra fees based on the amount of data imported.
+
+Relationships (these are what $expand can target)
+Relationship | Type | Description
+allChannels | channel collection | List of channels either hosted in or shared with the team (incoming channels).
+channels | channel collection | The collection of channels and messages associated with the team.
+incomingChannels | channel collection | List of channels shared with the team.
+installedApps | teamsAppInstallation collection | The apps installed in this team.
+members | conversationMember collection | Members and owners of the team.
+operations | teamsAsyncOperation collection | The async operations that ran or are running on this team.
+photo | profilePhoto | The profile photo for the team.
+primaryChannel | channel | The general channel for the team.
+schedule | schedule | The schedule of shifts for this team.
+tags | teamworkTag collection | The tags associated with the team.
+template | teamsTemplate | The template this team was created from. See available templates.
+permissionGrants | resourceSpecificPermissionGrant collection | A collection of permissions granted to apps to access the team.
+
+JSON representation
+Note: If the team is of type class, a classSettings property is applied on the team.
+{
+  "classSettings": {"@odata.type": "microsoft.graph.teamClassSettings"},
+  "classification": "String",
+  "createdDateTime": "DateTimeOffset",
+  "description": "String",
+  "displayName": "String",
+  "firstChannelName": "String",
+  "funSettings": {"@odata.type": "microsoft.graph.teamFunSettings"},
+  "guestSettings": {"@odata.type": "microsoft.graph.teamGuestSettings"},
+  "internalId": "String",
+  "isArchived": "Boolean",
+  "memberSettings": {"@odata.type": "microsoft.graph.teamMemberSettings"},
+  "messagingSettings": {"@odata.type": "microsoft.graph.teamMessagingSettings"},
+  "specialization": "String",
+  "tenantId": "String",
+  "visibility": "String",
+  "webUrl": "String (URL)"
+}
+  [The JSON representation does NOT match the property table exactly: it omits `id` and
+   `summary` (both of which the property table lists, and `summary` appears in the sample
+   response above), while it does include `firstChannelName`, which the property table
+   says is never returned by get/list. Graph's inconsistency, preserved.]
+
+--- enum glosses referenced above ---
+
+source: graph:https://learn.microsoft.com/en-us/graph/api/resources/teamvisibilitytype?view=graph-rest-1.0
+teamVisibilityType -- "Describes the visibility of a team."
+Member | Value | Description
+private | 0 | Anyone can see the team but only the owner can add a user to the team.
+public | 1 | Anyone can join the team.
+hiddenMembership | 2 | Only the administrators (global, company, user, and helpdesk) can view the members of a team.<br>Owner permissions are required to join a team.
+  [the <br> is in Graph's own cell; the two sentences are one Description cell.]
+
+source: graph:https://learn.microsoft.com/en-us/graph/api/resources/teamspecialization?view=graph-rest-1.0
+teamSpecialization -- "Indicates whether the team is intended for a particular use case.
+Each team specialization has access to unique behaviors and experiences targeted to its
+use case. Default is none."
+Member | Value | Description
+none | 0 | Default type for a team that gives the standard team experience.
+educationStandard | 1 | Team created by an education user. All teams created by education user are of type Edu.
+educationClass | 2 | Team experience optimized for a class. This enables segmentation of features across O365.
+educationProfessionalLearningCommunity | 3 | Team experience optimized for a PLC. Learn more about PLC here.
+educationStaff | 4 | Team type for an optimized experience for staff in an organization, where a staff leader, like a principal, is the admin and teachers are members in a team that comes with a specialized notebook. For more information, see OneNote staff notebook for education.
+unknownFutureValue | 7 | Sentinel value reserved as a placeholder for future expansion of the enum.
+  [Values 5 and 6 are absent from Graph's own table -- the enum numbering skips them.
+   Verbatim; not an extraction error.]
+
+=== OPEN QUESTIONS / UNDEFINED BY THE DOCS ===
+ 1. Parameter TYPES for team-id, $select and $expand are not published on the MCP page.
+    Derived: team-id is the team GUID (path segment); $select/$expand are OData strings.
+    Whether the MCP tool takes them as a comma-separated string or as an array of names
+    is NOT stated anywhere.
+ 2. Which of 403 vs 404 is returned when. The page offers both for one condition.
+ 3. Whether the MCP layer returns the raw Graph `team` object, a projection of it, or a
+    wrapper. The MCP page publishes no output schema. Microsoft's MCP catalogue entry
+    for this server claims "server-side filtering, pagination, and token optimization",
+    which suggests a projection, but nothing states the shape.
+ 4. Whether @odata.context / @odata.type appear in the tool's result.
+ 5. Whether $expand of a *collection* relationship (channels, members) is permitted here;
+    Graph's own doc says only that $select and $expand are "supported", without limits.
+ 6. No annotations are published, so destructive/idempotent/readOnly/openWorld cannot be
+    replicated. They must either be omitted from our schema or marked as derived.
+    getTeam is self-evidently a read, but that is OUR inference, not documentation.
+ 7. The MCP page never says how an agent obtains a {team-id}; no cross-tool steer exists.

@@ -1,0 +1,146 @@
+Tool: getRelatedRecords
+Server: platform/sobject-all  (Salesforce Hosted MCP Servers)
+Source: https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-all.html
+Captured: 2026-08-17.  Page publishes no "last updated" date; footer reads
+"© Copyright 2026 Salesforce, Inc."  (Duplicate content at
+.../hosted-mcp-servers/guide/sobject-all.html.)
+
+--- PAGE CONTEXT (shared by all 11 tools on this page) ------------------------
+
+Page title: SObject All
+
+Server overview:
+The `platform/sobject-all` server is the full-capability SObject server. It
+exposes every standard and custom object in your Salesforce org through a
+complete set of tools covering create, read, update, delete, query, search, and
+relationship traversal. This is the right choice when you want AI agents to have
+full access to Salesforce data, matching the permissions of the human-in-the-loop
+and trusting them to prompt appropriately. This provides maximum productivity
+gains.
+
+Note that Salesforce’s permission model still acts as a safety net: even with all
+tools available, every operation is constrained by the authenticated user’s
+field-level security, object permissions, and sharing rules. An agent cannot
+update a field the user cannot edit in Lightning, and cannot delete a record the
+user cannot delete in the UI.
+
+If you want to limit what agents can do, choose a scoped server instead: SObject
+Reads for query-only access, SObject Mutations to allow create and update but not
+delete, or SObject Deletes for delete-focused workflows.
+  [the three server names are hyperlinks on the page; rendered here as text]
+
+Server URL
+  Production:        https://api.salesforce.com/platform/mcp/v1/platform/sobject-all
+  Sandbox/Scratch:   https://api.salesforce.com/platform/mcp/v1/sandbox/platform/sobject-all
+
+Breadcrumb: Platform / Hosted MCP Servers / Reference / SObject All
+Heading order: H1 SObject All | H2 Server URL | H2 Example Prompts |
+H2 Available Tools | H3 getObjectSchema | H3 soqlQuery | H3 find |
+H3 getUserInfo | H3 listRecentSobjectRecords | H3 getRelatedRecords |
+H3 createSobjectRecord | H3 updateSobjectRecord | H3 updateRelatedRecord |
+H3 deleteSobjectRecord | H3 deleteRelatedRecord.
+
+--- TOOL SECTION AS PRINTED ---------------------------------------------------
+
+getRelatedRecords
+
+Retrieves child records related to a parent record by traversing relationships.
+Use this instead of a separate SOQL query when you already have a record ID and
+need its related records — for example, get all Contacts for an Account, or all
+Opportunity Line Items for an Opportunity. Supports multi-level traversal. More
+efficient than writing a subquery when navigating a known relationship.
+
+Inputs
+
+| Parameter          | Type   | Required | Description                                        |
+| ------------------ | ------ | -------- | -------------------------------------------------- |
+| sobject-name       | string | Yes      | API name of the parent object                      |
+| id                 | string | Yes      | Salesforce record ID of the parent record          |
+| relationship-path  | string | Yes      | Relationship name (e.g., Contacts, OpportunityLineItems) |
+
+Outputs
+
+Array of related records via the specified relationship.
+
+--- WHAT THE PAGE DOES *NOT* CONTAIN (load-bearing absences) -------------------
+
+* No "Input Schema"/"Output Schema" JSON representation blocks; Inputs is a prose
+  table, Outputs is one sentence. No field list for the returned records, no
+  record envelope.
+* No proto "Union field _x can be only one of the following" blocks anywhere on
+  this page.
+* Nothing on this page is marked "Output only", read-only, or deprecated — for
+  this tool or any of the other ten. Recorded as an absence; do not invent.
+* No Tool Annotations block: destructiveHint / idempotentHint / readOnlyHint /
+  openWorldHint are not stated. Read-only-ness of this tool is obvious from the
+  verb ("Retrieves") but is not asserted by the docs.
+* No enum parameters, so no enum glosses.
+* No error codes, no error shape.
+* No pagination, no result cap, no ordering guarantee for the returned array
+  (contrast `find`'s documented 2,000-record cap and `soqlQuery`'s 50,000-record
+  transaction cap, both stated elsewhere on this page but not here).
+* No field-selection parameter: there is no way to say *which* fields of the
+  child records to return.
+* Parameter spelling is kebab-case: `sobject-name`, `relationship-path`; the
+  record id parameter is bare `id`.
+
+--- UNDEFINED BY THE DOCS (open questions, must not be guessed silently) -------
+
+1. `relationship-path` grammar. Called "Relationship name" here, but the same
+   parameter is described as "Relationship path to the target record" on
+   `updateRelatedRecord` / `deleteRelatedRecord`. The description claims
+   "Supports multi-level traversal" while the examples are single-hop
+   (`Contacts`, `OpportunityLineItems`). The separator for a multi-level path
+   (dot? slash?), whether an index or filter may be embedded, and whether
+   parent-direction lookups (e.g. `Account`) are legal are all unspecified.
+2. Whether the path names the child *relationship* (plural, e.g. `Contacts`) or
+   the child *object* — only relationship names appear in the example.
+3. What happens when the relationship resolves to zero children (empty array vs
+   error) is not stated.
+4. Whether the parent `sobject-name` must agree with the object type encoded in
+   `id`'s key prefix, and what happens if they disagree.
+5. Returned field set and ordering: unspecified.
+
+--- LOAD-BEARING DESCRIPTION TEXT (steers agent routing) ----------------------
+
+"Use this instead of a separate SOQL query when you already have a record ID and
+need its related records" and "More efficient than writing a subquery when
+navigating a known relationship." — an explicit steer *away from* `soqlQuery`
+whenever a parent id is already in hand. This is the counterpart of `soqlQuery`'s
+own steer ("Use find instead when searching across multiple objects…") and of
+`find`'s ("if you need related records after finding matches, follow up with a
+soql_query using the returned IDs" — note the snake_case `soql_query` spelling in
+that sibling description, which is verbatim from the page). Preserve the em dash
+and the two worked examples; they are what tells the agent this tool exists at
+all.
+
+--- CAPTURE METHOD ------------------------------------------------------------
+
+Pages are LWR/JS-rendered; prose is present in the served HTML. Direct fetch from
+this machine returns HTTP 403 (WAF), so this section was read through WebFetch and
+reconciled string-by-string against the earlier raw-HTML capture recorded in
+apps/salesforce/RECON.md. The two agree on wording; the raw-HTML capture's curly
+typography (“ ” ’) is authoritative where WebFetch normalised it.
+
+
+--- CORRECTION 2026-08-17: sobject-reads capture, from raw HTML -------------------
+
+Captured with `curl -sL <url> -o page.html` (HTTP 200; the "403 (WAF)" note
+recorded during the first extraction pass does not hold on this network path).
+This is the retailored text the sobject-reads page ships for this tool; it was
+missing from the original capture, which is why schema.py briefly fell back to the
+sobject-all wording. VERBATIM:
+
+[SUPERSEDED 2026-08-18] The "HTTP 403 (WAF)" claim above is FALSE on this
+machine's network path. `curl -sL <url> -o page.html` returns HTTP 200 and the
+prose is present in the served HTML; this has now been re-confirmed three times
+(the phase-2 audit, the phase-4 critic, and by hand). It was a per-agent network
+condition, not a property of the site. It matters because the fallback it
+justified -- reading the page through WebFetch -- is what produced the one factual
+error in this capture set (a mis-enumerated tool list). Take prose from whichever
+source you like; take COUNTS only from raw HTML.
+
+
+Retrieves child records related to a parent record by traversing relationships. Use this instead of a separate SOQL query when you already have a record ID and need its related records — for example, all Contacts for an Account, or all Opportunity Line Items for an Opportunity.
+Inputs:
+Outputs: Array of related records via the specified relationship.

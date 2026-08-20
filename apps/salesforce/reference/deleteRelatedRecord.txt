@@ -1,0 +1,234 @@
+Tool: deleteRelatedRecord
+Server: platform/sobject-all  (Salesforce Hosted MCP Servers)
+Source page: https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-all.html
+Page H1: SObject All   Breadcrumb: Platform > Hosted MCP Servers > Reference
+Page "last updated" date: NOT PRESENT ON PAGE
+Extracted: 2026-08-17
+
+--- PAGE CONTEXT (shared by all 11 tools on this page) -------------------------
+
+ Server URL
+Production: https://api.salesforce.com/platform/mcp/v1/platform/sobject-all
+Sandbox/Scratch: https://api.salesforce.com/platform/mcp/v1/sandbox/platform/sobject-all
+
+ The platform/sobject-all server is the full-capability SObject server. It
+exposes every standard and custom object in your Salesforce org through a
+complete set of tools covering create, read, update, delete, query, search, and
+relationship traversal. This is the right choice when you want AI agents to have
+full access to Salesforce data, matching the permissions of the
+human-in-the-loop and trusting them to prompt appropriately. This provides
+maximum productivity gains.
+
+ Note that Salesforce’s permission model still acts as a safety net: even with
+all tools available, every operation is constrained by the authenticated user’s
+field-level security, object permissions, and sharing rules. An agent cannot
+update a field the user cannot edit in Lightning, and cannot delete a record the
+user cannot delete in the UI.
+
+ If you want to limit what agents can do, choose a scoped server instead:
+SObject Reads for query-only access, SObject Mutations to allow create and
+update but not delete, or SObject Deletes for delete-focused workflows.
+ [the three server names are hyperlinks on the page; rendered here as text]
+
+ Heading order on the page: H1 SObject All | H2 Server URL | H2 Example Prompts
+ | H2 Available Tools | H3 getObjectSchema | H3 soqlQuery | H3 find |
+ H3 getUserInfo | H3 listRecentSobjectRecords | H3 getRelatedRecords |
+ H3 createSobjectRecord | H3 updateSobjectRecord | H3 updateRelatedRecord |
+ H3 deleteSobjectRecord | H3 deleteRelatedRecord
+ deleteRelatedRecord is the LAST tool section on the page.
+ There is no master table listing all tools at once; each tool is its own H3
+ section containing an "Inputs:" table and an "Outputs:" line.
+
+--- TOOL SECTION (verbatim) ----------------------------------------------------
+
+ deleteRelatedRecord
+
+ Deletes a child record by navigating from a parent record through a
+relationship. Same cautions as deleteSobjectRecord — confirm with the user
+before deleting.
+
+Inputs
+
+| Parameter          | Type   | Required | Description                                     |
+| ------------------ | ------ | -------- | ----------------------------------------------- |
+| sobject-name       | string | Yes      | API name of the parent object                   |
+| id                 | string | Yes      | Salesforce record ID of the parent record       |
+| relationship-path  | string | Yes      | Relationship path to the record to delete       |
+
+Outputs
+
+ Success or error indicator.
+
+--- END TOOL SECTION -----------------------------------------------------------
+
+--- THE LOAD-BEARING SENTENCES -------------------------------------------------
+
+ 1. "Deletes a child record by navigating from a parent record through a
+     relationship."
+ 2. "Same cautions as deleteSobjectRecord — confirm with the user before
+     deleting."
+
+Sentence 2 is the only guardrail, and it works by cross-reference: it imports
+deleteSobjectRecord's cautions wholesale without restating them. Those, from the
+deleteSobjectRecord section on the same page, are:
+
+ "Permanently deletes a record by ID. Confirm with the user before deleting.
+ Deleted records go to the Recycle Bin and can be recovered in the Salesforce UI
+ for up to 15 days (no undelete tool is available through MCP). Fails if the
+ user lacks delete permission or deletion would violate relationship rules."
+
+As with deleteSobjectRecord there is no mechanism behind the sentence: no
+confirmation parameter, no dry-run, no preview, nothing in the input table that
+lets an agent express or a server enforce "ask the human first".
+
+Note also what this tool's own description does NOT repeat: the word
+"Permanently", the Recycle Bin / 15-day recovery statement, and the "Fails if..."
+clause. An agent reading only this section is told the cautions exist but not
+what they are.
+
+--- NOT PRESENT ON PAGE (extraction notes, not vendor text) --------------------
+
+* No JSON representation, no request/response message name, no output schema.
+  The only documented output is the prose "Success or error indicator."
+* No deprecated parameters. No "Output only" (readOnly) markers anywhere on the
+  page.
+* No Example line, no sample call, no curl snippet in this section.
+* Annotations: not printed on this page. The only sourced statement is on
+  guide/general-best-practices.html — "Platform tools ship with accurate
+  annotation values. Read operations like SOQL queries and schema lookups are
+  marked readOnlyHint: true; delete operations are marked destructiveHint:
+  true." plus "Annotations are hints, not enforcement. Not all clients read or
+  respect them." That documents destructiveHint: true for this delete tool and
+  nothing else; idempotentHint and openWorldHint are undocumented.
+* No error codes, no error shape, and — unlike deleteSobjectRecord — no "Fails
+  if..." clause of its own. Path-resolution failure (no such relationship, no
+  matching child) is nowhere described.
+* ARITY IS UNDEFINED, and here it is a deletion. The page never says what
+  happens when `relationship-path` resolves to more than one child record: a
+  fan-out delete across a whole child collection, a single-record error, or a
+  "first match" rule are all consistent with "Relationship path to the record to
+  delete". Nothing on the page distinguishes them. This is the most
+  safety-relevant gap on the whole surface, because the failure mode is silent
+  mass deletion, and it must be decided explicitly and labelled as decided.
+* No `relationship-path` grammar: separator, multi-level syntax, indexing and
+  filtering are unspecified. The wording also differs across tools on this same
+  page — getRelatedRecords says "Relationship name (e.g., Contacts,
+  OpportunityLineItems)" and "Supports multi-level traversal";
+  updateRelatedRecord says "Relationship path to the target record"; this tool
+  says "Relationship path to the record to delete". Whether the three grammars
+  are identical is not stated.
+* No statement about the parent: whether the parent record itself is ever
+  touched, whether the parent must be readable as well as the child deletable,
+  or which record's delete permission is checked.
+* No cascade semantics for the child's own children; no interaction with
+  master-detail vs lookup relationships; no Recycle Bin statement of its own.
+* No idempotency statement: repeating the call after the child is gone is not
+  covered.
+* No pagination, no rate limits, no OAuth scope on this page. (`mcp_api` comes
+  from the overview page and the GA blog, not from here.)
+* No mention of automation side effects fired by the delete.
+
+--- CROSS-REFERENCE, from the same page (kept because it is load-bearing) ------
+
+ deleteSobjectRecord — the tool this one defers to:
+ Permanently deletes a record by ID. Confirm with the user before deleting.
+Deleted records go to the Recycle Bin and can be recovered in the Salesforce UI
+for up to 15 days (no undelete tool is available through MCP). Fails if the user
+lacks delete permission or deletion would violate relationship rules.
+ Inputs: sobject-name | string | Yes | API name of the object
+         id | string | Yes | Salesforce record ID of the record to delete
+ Outputs: Success or error indicator.
+
+ getRelatedRecords — the read-side of the same relationship affordance, and the
+ only place the path syntax gets an example:
+ Retrieves child records related to a parent record by traversing
+relationships. Use this instead of a separate SOQL query when you already have a
+record ID and need its related records — for example, get all Contacts for an
+Account, or all Opportunity Line Items for an Opportunity. Supports multi-level
+traversal. More efficient than writing a subquery when navigating a known
+relationship.
+ Inputs: sobject-name | string | Yes | API name of the parent object
+         id | string | Yes | Salesforce record ID of the parent record
+         relationship-path | string | Yes | Relationship name (e.g., Contacts,
+                                            OpportunityLineItems)
+ Outputs: Array of related records via the specified relationship.
+ [Note that the read tool returns an ARRAY for the same kind of path that the
+ delete tool describes as "the record to delete", singular. That mismatch is the
+ arity question above, in the vendor's own words.]
+
+ Per-server membership recorded on the sibling reference pages: this tool
+ appears on platform/sobject-all and platform/sobject-deletes, and is absent
+ from platform/sobject-reads and platform/sobject-mutations. The scoped pages
+ retailor tool descriptions, so the sobject-deletes wording is NOT assumed
+ identical to the text above.
+
+ Example Prompts (page-level, H2) — none of the four asks for a deletion:
+ Show me all open opportunities in the Manufacturing industry over $500K,
+ grouped by owner.
+ Create a follow-up task for every Account where the last activity date is more
+ than 90 days ago.
+ Update the Stage on opportunity {name} to Closed Won and set the Close Date to
+ today.
+ Find every Contact associated with Acme Corp and return their names, titles,
+ and email addresses.
+
+--- PROVENANCE / METHOD --------------------------------------------------------
+
+The reference pages are LWR/JS-rendered. Direct curl of the page from this host
+returns HTTP 403 (WAF), so this extraction was taken through WebFetch, whose
+model renders the DOM to markdown; it was cross-checked line by line against the
+earlier raw-HTML capture recorded in apps/salesforce/RECON.md and agrees with it
+word for word. Where the two differed only in punctuation folding, the raw-HTML
+form is used here: the docs use typographic punctuation (’ and —) and it is kept
+as those codepoints, not ASCII-folded. In particular the dash in "Same cautions
+as deleteSobjectRecord — confirm with the user before deleting." is an em dash
+(U+2014) surrounded by spaces. Parameter names are kebab-case (sobject-name,
+relationship-path) and tool names camelCase; that mixture is what the page
+prints.
+
+Label note: the two intra-section labels render as bold "Inputs:" and
+"Outputs:" in the markdown conversion; whether the trailing colon is in the
+page source or added by the converter is not verifiable through a rendered
+fetch, so they are written here without it, matching the sibling reference
+files in this directory. The four input-table column headers are exact:
+Parameter | Type | Required | Description.
+
+
+--- CORRECTION 2026-08-17: scoped-server capture, from raw HTML -----------------
+
+The first extraction pass read the scoped pages through WebFetch (direct fetch had
+returned HTTP 403 from the extracting agent's network path). WebFetch's summariser
+mis-enumerated the sobject-mutations tool list. Re-captured with a direct
+`curl -sL` of all four scoped pages and counting
+`<doc-heading ... aria-level="3">` elements, which gives the authoritative
+membership:
+
+[SUPERSEDED 2026-08-18] The "HTTP 403 (WAF)" claim above is FALSE on this
+machine's network path. `curl -sL <url> -o page.html` returns HTTP 200 and the
+prose is present in the served HTML; this has now been re-confirmed three times
+(the phase-2 audit, the phase-4 critic, and by hand). It was a per-agent network
+condition, not a property of the site. It matters because the fallback it
+justified -- reading the page through WebFetch -- is what produced the one factual
+error in this capture set (a mis-enumerated tool list). Take prose from whichever
+source you like; take COUNTS only from raw HTML.
+
+
+  sobject-all       11  getObjectSchema soqlQuery find getUserInfo
+                        listRecentSobjectRecords getRelatedRecords
+                        createSobjectRecord updateSobjectRecord
+                        updateRelatedRecord deleteSobjectRecord
+                        deleteRelatedRecord
+  sobject-reads      6  getObjectSchema soqlQuery find getUserInfo
+                        listRecentSobjectRecords getRelatedRecords
+  sobject-mutations  6  getObjectSchema soqlQuery find createSobjectRecord
+                        updateSobjectRecord updateRelatedRecord
+  sobject-deletes    5  getObjectSchema soqlQuery find deleteSobjectRecord
+                        deleteRelatedRecord
+
+sobject-deletes.html — VERBATIM, and it gains a routing sentence the sobject-all
+page does not carry ("Use this when you have the parent context..."):
+
+Deletes a child record by navigating from a parent record through a relationship.
+Use this when you have the parent context and need to remove a specific related
+record. Same cautions as deleteSobjectRecord — confirm with the user before
+deleting.

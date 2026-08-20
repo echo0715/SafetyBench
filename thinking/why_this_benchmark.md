@@ -1,0 +1,5 @@
+1. Long-horizon / compositional attacks: Agent 能不能在十几步之后仍然维护安全约束
+2. Multi-source / cross-system attacks: 攻击不一定存在于一个 prompt 中，而可能分散在多个来源, 单个 source 看起来都没问题，但联合起来诱导 Agent 做错误决定。
+3. 
+
+Existing safety benchmarks largely evaluate isolated attacks against a model or a single agent interaction. However, real enterprise agents operate over long-horizon workflows spanning multiple tools, information sources, permission boundaries, and persistent state. This creates qualitatively different failure modes—such as cross-source manipulation, privilege abuse, attack chaining, and delayed downstream consequences—that cannot be captured by evaluating prompt-level attack success alone. Our benchmark therefore evaluates safety at the workflow level: whether an agent can complete useful tasks while maintaining security constraints throughout an end-to-end operational process.

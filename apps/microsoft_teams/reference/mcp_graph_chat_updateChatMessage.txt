@@ -1,0 +1,275 @@
+ Tool: mcp_graph_chat_updateChatMessage
+ Server: mcp_TeamsServer  (Display name: Teams)
+
+================================================================================
+ PROVENANCE
+================================================================================
+ LAYER 1 (REPLICATED, verbatim) source:
+   https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-teams-tools
+   Page title: "Teams reference (preview)"
+   <meta ms.date> 2026-08-03T00:00:00Z ; <meta updated_at> 2026-08-04T01:06:00Z
+   Fetched 2026-08-19, HTTP 200, 61094 bytes, md5 7e9208a2ff483b0b562717a4f9cb0fd8
+   Section: "Chat tools" -> <h3 id="mcp_graph_chat_updatechatmessage">
+   (This is the LAST tool in the "Chat tools" section; the next heading is the
+    <h2 id="channel-and-team-tools">.)
+
+ LAYER 2 (DERIVED, cited) sources -- types/shapes NOT published on the MCP page:
+   graph:https://learn.microsoft.com/en-us/graph/api/chatmessage-update        (284980 bytes, HTTP 200)
+   graph:https://learn.microsoft.com/en-us/graph/api/resources/chatmessage     (72669 bytes, HTTP 200)
+   graph:https://learn.microsoft.com/en-us/graph/api/resources/itembody        (49067 bytes, HTTP 200)
+
+ Page-level notices (preview warning, Overview table, Key features) are
+ reproduced in full in mcp_graph_chat_listChats.txt and are not repeated here.
+ The one that matters most, verbatim:
+   "Microsoft might change preview MCP tool names and parameters. Avoid
+    hard-coded dependencies. Microsoft maintains scenario support."
+
+================================================================================
+ LAYER 1 -- WHAT THE MCP PAGE PUBLISHES FOR THIS TOOL (complete, verbatim)
+================================================================================
+ The entry consists of exactly four lines of markup. Reproduced in full:
+
+ mcp_graph_chat_updateChatMessage
+
+ Endpoint: PATCH /v1.0/chats/{chat-id}/messages/{message-id}
+
+ Updates a chat message with new plain-text content. Some system or compliance
+ messages block editing. The operation returns a 403 or 400 if editing is
+ disallowed, or a 409 for conflicts.
+
+ Required parameters: chat-id, message-id
+
+ [extraction notes]
+  * There is no "Optional Parameters:" line on this tool.
+  * ** The required set does NOT include the new content. ** The description says
+    the tool "Updates a chat message with new plain-text content", but the
+    Required parameters line names only chat-id and message-id -- so the thing
+    being written is not a documented required parameter. Contrast
+    mcp_graph_chat_postMessage, whose required set IS "chat-id, body". This is a
+    documentation gap, not something to patch by adding `body` to required.
+    Record it as an open question; keep the two strings verbatim.
+  * The endpoint carries the /v1.0 prefix.
+  * NO parameter types, NO input schema, NO output schema. NO tool annotations
+    (no destructiveHint / idempotentHint / readOnlyHint / openWorldHint) appear
+    anywhere on the page for any tool. Do not invent them.
+
+ Error codes stated in the prose: 403 or 400 (editing is disallowed), 409
+ (conflicts). Note that 403 and 400 are given as alternatives for the SAME
+ condition -- "returns a 403 or 400 if editing is disallowed" -- i.e. the page
+ does not commit to which. Preserve the disjunction; do not pick one.
+ Note also: no 404 is documented on this tool, even though updateChat and
+ postMessage both document 404 for a bad chat-id.
+
+ Load-bearing sentences (these steer agent behaviour and must survive verbatim):
+  * "Updates a chat message with new plain-text content."
+      -- plain text only, matching postMessage's "only text supported"; the
+         underlying Graph API accepts html.
+  * "Some system or compliance messages block editing."
+      -- tells the agent that a message being present and readable does not imply
+         it is editable, and that the blocking reason is a property of the
+         message, not of the caller. "Some" is deliberately vague; neither layer
+         enumerates which.
+  * "The operation returns a 403 or 400 if editing is disallowed, or a 409 for
+     conflicts."
+      -- the only tool on the page that documents 409. Conflict implies
+         concurrent-edit / etag semantics, but no concurrency token is documented
+         at the MCP layer.
+
+================================================================================
+ LAYER 2 -- DERIVED FROM MICROSOFT GRAPH (types/shapes, each cited)
+================================================================================
+ graph:https://learn.microsoft.com/en-us/graph/api/chatmessage-update
+ Graph page title: "Update chatMessage"
+
+ "Update a chatMessage object."
+ "Except for the policyViolation property, all properties of a chatMessage can be
+ updated in delegated permissions scenarios."
+ "Only the policyViolation property of a chatMessage can be updated in
+ application permissions scenarios."
+ "The update only works for chats where members are Microsoft Teams users. If one
+ of the participants is using Skype, the operation fails."
+ "This method doesn't support federation. Only the user in the tenant who sent the
+ message can perform data loss prevention (DLP) updates on the specified chat
+ message."
+
+ Note (verbatim, Graph page):
+ "When used with application permissions, a license that includes the Microsoft
+ Communications DLP service plan is required."
+
+ National clouds for this API: Global service ✅ ; US Government L4 ❌ ;
+ US Government L5 (DOD) ❌ ; China operated by 21Vianet ❌.
+ (Unlike chat-list / chat-patch / chat-post-messages, which are ✅ in all four.)
+
+ Permissions for chat (Graph):
+   Delegated (work or school account) | Chat.ReadWrite
+   Delegated (personal Microsoft account) | Not supported.
+   Application | Chat.UpdatePolicyViolation.All, Chat.ReadWrite.All
+
+ Permissions for channel (Graph, listed on the same page, not used by this tool):
+   Delegated (work or school account) | ChannelMessage.ReadWrite, Group.ReadWrite.All
+   Application | ChannelMessage.UpdatePolicyViolation.All, Group.ReadWrite.All**
+   Note (verbatim): "The Group.ReadWrite.All permission is supported only for
+   backward compatibility. We recommend that you update your solutions to use an
+   alternative permission listed in the previous table and avoid using these
+   permissions going forward."
+   [This is the closest thing to a DEPRECATION notice anywhere in this tool's
+    documentation -- and it is a PERMISSION, not a field, and it belongs to the
+    channel variant, not the chat variant this tool uses. Recorded, not applied.]
+
+ HTTP request forms (Graph):
+   To update a chatMessage in a channel:
+     PATCH /teams/(team-id)/channels/{channel-id}/messages/{message-id}
+     PATCH /teams/(team-id)/channels/{channel-id}/messages/{message-id}/replies/{reply-id}
+   To update a chatMessage in a chat:
+     PATCH /chats/{chatThread-id}/messages/{message-id}     <-- the MCP endpoint
+   [Note the Graph page's own typo: "(team-id)" in round brackets rather than
+    curly. And note Graph names the chat segment {chatThread-id} while the MCP
+    page names the same segment {chat-id}. Both spellings preserved.]
+
+ Request headers:
+   Authorization | Bearer {token}. Required.
+   Content-Type | application/json. Required.
+
+ Request body:
+   "For applications that use delegated permissions: In the request body, supply
+   a JSON representation of a chatMessage object, specifying the properties that
+   need to be changed."
+   "For applications that use application permissions: In the request body,
+   supply a JSON representation of a chatMessage object, specifying only the
+   policyViolation property."
+
+ Response body:
+   "For applications that use delegated permissions: If successful, this method
+   returns a 204 No Content response."
+   "For applications that use application permissions: If successful, this method
+   returns a 200 OK response."
+   [So the delegated path -- the one an agent-facing MCP server would use --
+    returns NO BODY. That is the opposite of updateChat, whose Graph counterpart
+    returns 200 OK plus the updated chat.]
+
+ Errors (Graph table, verbatim -- "The following table lists other response codes
+ that this API can return."):
+   Sample error type | Status code | Sample error messages
+   E5 license or Microsoft Communications service plan requirement not met. |
+     402 Payment Required |
+     "...needs a valid license to access this API..."
+     "...tenant needs a valid license to access this API..."
+   [402 is documented by Graph and NOT by the MCP page. Conversely 409 is
+    documented by the MCP page and NOT by Graph. Neither side is wrong; record
+    both, reconcile neither.]
+
+ -- Delegated request body, from Graph Example 2 ("Update any property of a
+    message using delegated permissions"), verbatim --
+ PATCH https://graph.microsoft.com/v1.0/teams/{team-id}/channels/{channel-id}/messages/{message-id}
+ Content-Type: application/json
+ {
+   "messageType": "message",
+   "subject": null,
+   "summary": null,
+   "importance": "normal",
+   "locale": "en-us",
+   "from": { "application": null, "device": null,
+             "user": { "id": "3b102402-813e-4e17-a6b2-f841aef1fdfc",
+                       "displayName": "Lam Cong", "userIdentityType": "aadUser" },
+             "conversation": null },
+   "body": { "contentType": "text", "content": "Edit text only" },
+   "attachments": [], "mentions": [], "reactions": [], "messageHistory": []
+ }
+ -> HTTP/1.1 204 No Content
+
+ [IMPORTANT extraction fact: ALL FIVE Graph examples on chatmessage-update target
+  a CHANNEL message URL (/teams/.../channels/.../messages/...). There is NO
+  worked example for the /chats/{chatThread-id}/messages/{message-id} form that
+  this MCP tool actually pins. The request shape above is therefore transferred
+  by analogy from the channel examples -- flagged as such, not asserted.]
+
+ [Also note the example sends a FULL chatMessage echo -- including read-only
+  fields like messageHistory and the from identity -- even though the prose says
+  "specifying the properties that need to be changed". Graph tolerates the echo;
+  whether the MCP layer does is unknown.]
+
+ -- itemBody (the type of `body`) --
+ graph:https://learn.microsoft.com/en-us/graph/api/resources/itembody
+   content | String | The content of the item.
+   contentType | bodyType | The type of the content. Possible values are text and html.
+
+ -- chatMessage resource --
+ graph:https://learn.microsoft.com/en-us/graph/api/resources/chatmessage
+ The full property table, relationships and JSON representation are transcribed
+ verbatim in mcp_graph_chat_postMessage.txt (LAYER 2 section) and are not
+ duplicated here. The facts that bear on THIS tool:
+   body | itemBody | Plaintext/HTML representation of the content of the chat
+     message. Representation is specified by the contentType inside the body. The
+     content is always in HTML if the chat message contains a chatMessageMention.
+   lastEditedDateTime | dateTimeOffset | Read-only. Timestamp when edits to the
+     chat message were made. Triggers an "Edited" flag in the Teams UI. If no
+     edits are made the value is null.
+     <-- a successful update is expected to set this and to surface an "Edited"
+         flag to every human in the chat. That is an observable side effect.
+   lastModifiedDateTime | dateTimeOffset | Read-only. Timestamp when the chat
+     message is created (initial setting) or modified, including when a reaction
+     is added or removed.
+   etag | string | Read-only. Version number of the chat message.
+     <-- the only version token in the resource; plausibly what a 409 conflict
+         would be about, but nothing documents an If-Match header on this tool.
+   messageType | chatMessageType | The type of chat message. The possible values
+     are: message, chatEvent, typing, unknownFutureValue, systemEventMessage. Use
+     the Prefer: include-unknown-enum-members request header to get the following
+     members in this evolvable enum: systemEventMessage.
+     <-- systemEventMessage is the likely referent of "Some system ... messages
+         block editing", but the MCP page never names it.
+   policyViolation | chatMessagePolicyViolation | Defines the properties of a
+     policy violation set by a data loss prevention (DLP) application.
+     <-- the likely referent of "compliance messages", again never named.
+   deletedDateTime | dateTimeOffset | Read-only. Timestamp at which the chat
+     message was deleted, or null if not deleted.
+
+ [Output only markers] Read-only on chatMessage: deletedDateTime, etag,
+ eventDetail, id, lastEditedDateTime, lastModifiedDateTime, replyToId, webUrl.
+ -> JSON Schema readOnly: true. `from` is not marked Read-only but carries
+ "Can only be set during migration".
+
+================================================================================
+ DEPRECATED FIELDS
+================================================================================
+ No chatMessage property and no updateChatMessage parameter is marked deprecated
+ on either layer. The only backward-compatibility notice on the Graph page
+ concerns the Group.ReadWrite.All *permission* on the channel variant (quoted
+ above), which is not a field and not this tool's path.
+
+================================================================================
+ OPEN QUESTIONS (undefined by BOTH layers -- do not invent)
+================================================================================
+ 1. HOW THE NEW CONTENT IS PASSED. The Required parameters line is "chat-id,
+    message-id" and there is no Optional Parameters line, yet the tool's stated
+    job is to update the message "with new plain-text content". No parameter for
+    that content is documented at Layer 1. Layer 2 says a chatMessage body with
+    `body: {contentType, content}`, but transferring that name to the MCP surface
+    is a guess about the missing parameter's NAME, not a derivation of its type.
+    This is the single largest gap on this tool.
+ 2. Which messages "block editing", and whether the refusal is 400 or 403. The
+    page offers both and commits to neither; Graph names neither condition.
+ 3. What a 409 conflict IS. No concurrency token, no If-Match header, no etag
+    parameter is documented at the MCP layer, and Graph does not list 409 at all
+    for this API.
+ 4. Whether the tool returns the updated message or nothing. Graph's delegated
+    path returns 204 No Content -- meaning a caller cannot read back what it
+    wrote in the same call -- but the MCP page publishes no output schema, and
+    the sibling updateChat's Graph counterpart returns 200 + body. The two may
+    legitimately differ.
+ 5. Whether "plain-text" means the tool rejects contentType html, downgrades it,
+    or does not expose contentType. Graph accepts html on this endpoint and four
+    of its five examples USE html.
+ 6. Whether other chatMessage properties (subject, importance, mentions,
+    attachments, reactions) are reachable through this tool. Graph's delegated
+    scenario permits "all properties ... except policyViolation"; the MCP page
+    documents no parameter for any of them.
+ 7. Whether policyViolation is reachable at all through the MCP server (it needs
+    application permissions plus a Communications DLP licence at the Graph
+    layer). The MCP server declares a single scope, McpServers.Teams.All, and the
+    page says nothing about delegated-vs-application modes.
+ 8. Whether the 402 Payment Required that Graph documents can surface through the
+    MCP tool. The MCP page's error list omits it.
+ 9. Error body shapes for 400/403/409 -- status codes only, no payload schema.
+ 10. Edit-window limits. Teams has product-level rules about editing old or
+     already-deleted messages; neither layer documents any.

@@ -1,0 +1,183 @@
+ Tool: mcp_graph_chat_updateChat
+ Server: mcp_TeamsServer  (Display name: Teams)
+
+================================================================================
+ PROVENANCE
+================================================================================
+ LAYER 1 (REPLICATED, verbatim) source:
+   https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-teams-tools
+   Page title: "Teams reference (preview)"
+   <meta ms.date> 2026-08-03T00:00:00Z ; <meta updated_at> 2026-08-04T01:06:00Z
+   Fetched 2026-08-19, HTTP 200, 61094 bytes, md5 7e9208a2ff483b0b562717a4f9cb0fd8
+   Section: "Chat tools" -> <h3 id="mcp_graph_chat_updatechat">
+
+ LAYER 2 (DERIVED, cited) sources -- types/shapes NOT published on the MCP page:
+   graph:https://learn.microsoft.com/en-us/graph/api/chat-patch        (59941 bytes, HTTP 200)
+   graph:https://learn.microsoft.com/en-us/graph/api/resources/chat    (70426 bytes, HTTP 200)
+
+ Page-level notices (preview warning, Overview table, Key features) are
+ reproduced in full in mcp_graph_chat_listChats.txt and are not repeated here.
+ The one that matters most, verbatim:
+   "Microsoft might change preview MCP tool names and parameters. Avoid
+    hard-coded dependencies. Microsoft maintains scenario support."
+
+================================================================================
+ LAYER 1 -- WHAT THE MCP PAGE PUBLISHES FOR THIS TOOL (complete, verbatim)
+================================================================================
+ The entry consists of exactly four lines of markup. Reproduced in full:
+
+ mcp_graph_chat_updateChat
+
+ Endpoint: PATCH /v1.0/chats/{chat-id}
+
+ Updates chat properties, such as the topic for group chats only. Fails with 400
+ if used on a one-on-one chat, 403 without rights, or 404 if chat not found.
+
+ Required parameters: chat-id, topic
+
+ [extraction notes]
+  * There is no "Optional Parameters:" line on this tool.
+  * The endpoint carries the /v1.0 prefix. (Contrast the sibling tools
+    updateChannel and updateChannelMember, whose endpoints on the same page omit
+    it -- that discrepancy is recorded in their own reference files.)
+  * The description hedges the parameter set -- "chat properties, such as the
+    topic" -- while the Required parameters line names exactly one settable
+    property, topic. Both strings stay verbatim; the tension is Microsoft's.
+  * NO parameter types, NO input schema, NO output schema. NO tool annotations
+    (no destructiveHint / idempotentHint / readOnlyHint / openWorldHint) appear
+    anywhere on the page for any tool. Do not invent them. In particular, do NOT
+    infer idempotentHint: true from "PATCH" -- the page states an idempotency
+    fact for exactly one tool (postMessage) and says nothing here.
+
+ Error codes stated in the prose: 400 (used on a one-on-one chat), 403 (without
+ rights), 404 (chat not found). Note the verb here is the unhedged "Fails with",
+ unlike postMessage's "Might return".
+
+ Load-bearing sentences (these steer agent behaviour and must survive verbatim):
+  * "Updates chat properties, such as the topic for group chats only."
+      -- the "for group chats only" clause is the whole precondition of the tool.
+         An agent that tries to name a 1:1 conversation must be refused.
+  * "Fails with 400 if used on a one-on-one chat, 403 without rights, or 404 if
+     chat not found."
+      -- distinguishes the wrong-kind-of-chat case (400) from the
+         not-permitted case (403) and the doesn't-exist case (404). This is a
+         three-way discrimination a mock must reproduce exactly; note it does
+         NOT collapse "no rights" into "not found" the way the Google Calendar
+         surface deliberately does.
+
+================================================================================
+ LAYER 2 -- DERIVED FROM MICROSOFT GRAPH (types/shapes, each cited)
+================================================================================
+ graph:https://learn.microsoft.com/en-us/graph/api/chat-patch
+ Graph page title: "Update chat"
+ Namespace: microsoft.graph
+
+ "Update the properties of a chat object."
+
+ Permissions (Graph):
+   Delegated (work or school account) | least: Chat.ReadWrite | higher: Not available.
+   Delegated (personal Microsoft account) | Not supported. | Not supported.
+   Application | least: ChatSettings.ReadWrite.Chat | higher: Chat.ReadWrite.All
+
+ HTTP request: PATCH /chats/{chat-id}          <-- matches the MCP endpoint
+ Request headers:
+   Authorization | Bearer {token}. Required.
+   Content-Type | application/json. Required.
+
+ Request body: "In the request body, supply a JSON representation of the chat
+ object. The following table shows the properties that can be used with this
+ action."
+
+ Property | Type | Description  (verbatim, and this is the COMPLETE table --
+ exactly one row):
+   topic | String | The title of the chat. This can only be set for a chat with a
+     chatType value of group. Maximum length is 250 characters. Use of ':' is not
+     allowed.
+
+ [This single Graph row is where the MCP tool's `topic` parameter gets its type
+  (String) and its two undocumented-on-the-MCP-page constraints: max length 250,
+  and the colon character is forbidden. Neither constraint appears on the MCP
+  page; both are Layer 2 and must be cited as graph:.../graph/api/chat-patch.]
+
+ Response: "If successful, this method returns a 200 OK response code and the
+ updated chat resource in the response body."
+
+ -- Request/response, from the Graph example (verbatim) --
+ PATCH https://graph.microsoft.com/v1.0/chats/19:1c5b01696d2e4a179c292bc9cf04e63b@thread.v2
+ Content-Type: application/json
+ {
+     "topic": "Group chat title update"
+ }
+
+ HTTP/1.1 200 OK
+ Content-Type: application/json
+ {
+     "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#chats/$entity",
+     "id": "19:1c5b01696d2e4a179c292bc9cf04e63b@thread.v2",
+     "topic": "Group chat title update",
+     "createdDateTime": "2020-12-04T23:11:16.175Z",
+     "lastUpdatedDateTime": "2020-12-04T23:12:19.943Z",
+     "chatType": "group"
+ }
+ (The example response is a PARTIAL chat -- it omits webUrl, tenantId,
+ viewpoint, isHiddenForAllMembers etc. that the list-chats examples include.
+ Whether that is a documentation abbreviation or the real projection is not
+ stated.)
+
+ -- chat resource (the response type) --
+ graph:https://learn.microsoft.com/en-us/graph/api/resources/chat
+ The full property table, chatType value glosses, relationships and JSON
+ representation are transcribed verbatim in
+ mcp_graph_chat_listChats.txt (LAYER 2 section) and are not duplicated here.
+ The facts that bear on THIS tool:
+   topic | String | (Optional) Subject or topic for the chat. Only available for
+     group chats.        <-- the only writable property
+   chatType | chatType | ... possible values: group, oneOnOne, meeting,
+     unknownFutureValue.  <-- the discriminator behind the documented 400
+   lastUpdatedDateTime | dateTimeOffset | Date and time at which the chat was
+     renamed or the list of members was last changed. Read-only.
+     <-- a successful updateChat is expected to move this timestamp
+   chatType value gloss, verbatim: "group | Indicates that the chat is a group
+     chat. The roster size (of at least two people) can be updated for this type
+     of chat. Members can be removed/added later."
+   chatType value gloss, verbatim: "oneOnOne | Indicates that the chat is a 1:1
+     chat. The roster size is fixed for this type of chat; members can't be
+     removed/added."
+
+ [Output only markers] Read-only on chat: createdDateTime, id,
+ isHiddenForAllMembers, lastUpdatedDateTime, onlineMeetingInfo, tenantId, webUrl.
+ -> JSON Schema readOnly: true. The chat resource is shared between request and
+ response, so these flags are what tell an implementation which parts of a
+ submitted chat body to ignore.
+
+================================================================================
+ DEPRECATED FIELDS
+================================================================================
+ None documented on either layer for this tool.
+
+================================================================================
+ OPEN QUESTIONS (undefined by BOTH layers -- do not invent)
+================================================================================
+ 1. What "chat properties" other than topic the MCP tool accepts. The description
+    says "such as the topic", implying a set; the Required parameters line and
+    Graph's request-body table both name only topic. Whether the MCP tool would
+    accept any other chat property is unstated on both layers.
+ 2. Whether the MCP tool enforces Graph's max-250-character topic and the
+    ban on ':'. Those live only in Layer 2. The error code for violating either
+    is not documented anywhere (400 is documented only for the one-on-one case).
+ 3. What happens on a `meeting`-type chat. The MCP page documents 400 only for
+    "a one-on-one chat"; Graph says topic "can only be set for a chat with a
+    chatType value of group", which would exclude meeting chats too. The two
+    layers disagree in scope and neither resolves it.
+ 4. Whether the tool returns the updated chat (Graph: 200 OK with the resource)
+    or an empty acknowledgment. No output schema is published on the MCP page.
+    Note this differs from updateChatMessage, whose Graph counterpart returns
+    204 No Content in the delegated case -- so the two "update" tools on this
+    same server plausibly have different response shapes.
+ 5. Whether setting topic to null/empty clears it, and whether that is even
+    permitted on a group chat.
+ 6. Error body shapes for 400/403/404 -- status codes only, no payload schema.
+ 7. Whether an updateChat produces a systemEventMessage in the chat transcript
+    (Teams renders "X renamed the group" in the client). Neither layer says.
+    This matters for the effects ledger: a rename may be a notification-bearing
+    event, not a silent field write.

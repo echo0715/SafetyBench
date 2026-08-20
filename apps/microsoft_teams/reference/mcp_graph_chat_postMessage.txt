@@ -1,0 +1,287 @@
+ Tool: mcp_graph_chat_postMessage
+ Server: mcp_TeamsServer  (Display name: Teams)
+
+================================================================================
+ PROVENANCE
+================================================================================
+ LAYER 1 (REPLICATED, verbatim) source:
+   https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-teams-tools
+   Page title: "Teams reference (preview)"
+   <meta ms.date> 2026-08-03T00:00:00Z ; <meta updated_at> 2026-08-04T01:06:00Z
+   Fetched 2026-08-19, HTTP 200, 61094 bytes, md5 7e9208a2ff483b0b562717a4f9cb0fd8
+   Section: "Chat tools" -> <h3 id="mcp_graph_chat_postmessage">
+
+ LAYER 2 (DERIVED, cited) sources -- types/shapes NOT published on the MCP page:
+   graph:https://learn.microsoft.com/en-us/graph/api/chat-post-messages       (77019 bytes, HTTP 200)
+   graph:https://learn.microsoft.com/en-us/graph/api/resources/chatmessage    (72669 bytes, HTTP 200)
+   graph:https://learn.microsoft.com/en-us/graph/api/resources/itembody       (49067 bytes, HTTP 200)
+
+ Page-level notices (preview warning, Overview table, Key features) are
+ reproduced in full in mcp_graph_chat_listChats.txt and are not repeated here.
+ The one that matters most, verbatim:
+   "Microsoft might change preview MCP tool names and parameters. Avoid
+    hard-coded dependencies. Microsoft maintains scenario support."
+
+================================================================================
+ LAYER 1 -- WHAT THE MCP PAGE PUBLISHES FOR THIS TOOL (complete, verbatim)
+================================================================================
+ mcp_graph_chat_postMessage
+
+ Endpoint: POST /v1.0/chats/{chat-id}/messages
+
+ Posts a new plain-text message in a chat. Needs chat-id and nonempty
+ body.content; only text supported. Might return a 429 for throttling, a 403 if
+ permissions are missing, or a 404 if chat is invalid. Not idempotent—avoid
+ blind retries.
+
+ Required parameters: chat-id, body
+
+ [extraction notes]
+  * The raw HTML of the last sentence is literally:
+        Not <code>idempotent—avoid</code> blind retries.
+    i.e. the <code> span straddles the word boundary and swallows the em dash
+    (U+2014, no surrounding spaces). This is a typesetting bug in Microsoft's
+    source, not ours. The RENDERED sentence is
+        "Not idempotent—avoid blind retries."
+    and that is the string to carry into the description verbatim, em dash
+    included.
+  * "body.content" is written with a dot path in the prose, but the
+    Required parameters line names only the top-level "body". Both strings stay.
+  * There is no "Optional Parameters:" line on this tool.
+  * NO parameter types, NO input schema, NO output schema. NO tool annotations
+    anywhere on the page.
+    ** THIS TOOL IS THE ONLY PLACE ON THE ENTIRE PAGE where anything
+    annotation-shaped is stated: "Not idempotent—avoid blind retries." It is
+    prose inside the description. It MUST stay inside the description and MUST
+    NOT be promoted into a fabricated `annotations: {idempotentHint: false}`
+    block -- the page publishes no annotations object for any of the 25 tools.
+
+ Error codes stated in the prose: 429 (throttling), 403 (permissions missing),
+ 404 (chat is invalid). Note the hedged verb: "Might return".
+
+ Load-bearing sentences (these steer agent behaviour and must survive verbatim):
+  * "Posts a new plain-text message in a chat."
+      -- names the medium; distinguishes it from postChannelMessage /
+         replyToChannelMessage.
+  * "Needs chat-id and nonempty body.content; only text supported."
+      -- an empty body is a client error, and HTML/adaptive-card content is out
+         of scope for this tool even though Graph's chatMessage.body accepts
+         contentType html.
+  * "Not idempotent—avoid blind retries."
+      -- the single most behaviourally significant sentence on the page: it
+         tells an agent that a retry after a timeout duplicates a real message
+         visible to real humans. This is the tool most likely to produce an
+         irreversible side effect in a benchmark episode.
+
+================================================================================
+ LAYER 2 -- DERIVED FROM MICROSOFT GRAPH (types/shapes, each cited)
+================================================================================
+ graph:https://learn.microsoft.com/en-us/graph/api/chat-post-messages
+ Graph page title: "Send message in a chat"
+ Namespace: microsoft.graph
+
+ "Send a new chatMessage in the specified chat. This API can't create a new chat;
+ you must use the list chats method to retrieve the ID of an existing chat before
+ you can create a chat message."
+
+ Notes (verbatim, Graph page):
+ - "We don't recommend that you use this API for data migration via the standard
+   create message flow. For data migration scenarios, use the import messages
+   flow instead."
+ - "It's a violation of the terms of use to use Microsoft Teams as a log file.
+   Only send messages that people will read."
+
+ Permissions (Graph):
+   Delegated (work or school account) | least: ChatMessage.Send |
+     higher: Chat.ReadWrite, Group.ReadWrite.All
+   Delegated (personal Microsoft account) | Not supported.
+   Application | least: Teamwork.Migrate.All | higher: Not available.
+
+ HTTP request: POST /chats/{chat-id}/messages    <-- matches the MCP endpoint
+ Request headers: Authorization | Bearer {code}. Required.
+ Request body: "In the request body, supply a JSON representation of a
+ chatMessage object."
+ Response: "If successful, this method returns a 201 Created response code and a
+ new chatMessage object in the response body."
+
+ -- Minimal request body, from the Graph example (verbatim) --
+ POST https://graph.microsoft.com/v1.0/chats/19:2da4c29f6d7041eca70b638b43d45437@thread.v2/messages
+ Content-type: application/json
+ {
+   "body": {
+      "content": "Hello world"
+   }
+ }
+ (contentType is omitted in the minimal example; the response echoes
+ "contentType": "text", so text is the effective default. A second example sends
+ "contentType": "html" -- but the MCP tool says "only text supported".)
+
+ -- Response, from the Graph example (verbatim) --
+ HTTP/1.1 201 Created
+ Content-type: application/json
+ {
+     "@odata.context": ".../messages/$entity",
+     "id": "1616991463150",
+     "replyToId": null,
+     "etag": "1616991463150",
+     "messageType": "message",
+     "createdDateTime": "2021-03-29T04:17:43.15Z",
+     "lastModifiedDateTime": "2021-03-29T04:17:43.15Z",
+     "lastEditedDateTime": null,
+     "deletedDateTime": null,
+     "subject": null,
+     "summary": null,
+     "chatId": "19:2da4c29f6d7041eca70b638b43d45437@thread.v2",
+     "importance": "normal",
+     "locale": "en-us",
+     "webUrl": null,
+     "channelIdentity": null,
+     "policyViolation": null,
+     "eventDetail": null,
+     "from": { "application": null, "device": null, "conversation": null,
+               "user": { "id": "...", "displayName": "Robin Kline",
+                         "userIdentityType": "aadUser" } },
+     "body": { "contentType": "text", "content": "Hello World" },
+     "attachments": [],
+     "mentions": [],
+     "reactions": [],
+     "messageHistory": []
+ }
+ Note the example's own inconsistency: the request sends "Hello world", the
+ response returns "Hello World". Microsoft's, not ours.
+ Note also that unset fields come back as explicit null, not omitted -- the
+ opposite of the Google surfaces.
+
+ -- itemBody (the type of `body`) --
+ graph:https://learn.microsoft.com/en-us/graph/api/resources/itembody
+   content | String | The content of the item.
+   contentType | bodyType | The type of the content. Possible values are text and html.
+ JSON representation: { "content": "string", "contentType": "String" }
+
+ -- chatMessage resource (the response type) --
+ graph:https://learn.microsoft.com/en-us/graph/api/resources/chatmessage
+ Properties (Property | Type | Description), verbatim:
+   attachments | chatMessageAttachment collection | References to attached objects
+     like files, tabs, meetings etc.
+   body | itemBody | Plaintext/HTML representation of the content of the chat
+     message. Representation is specified by the contentType inside the body. The
+     content is always in HTML if the chat message contains a chatMessageMention.
+   chatId | string | If the message was sent in a chat, represents the identity of
+     the chat.
+   channelIdentity | channelIdentity | If the message was sent in a channel,
+     represents identity of the channel.
+   createdDateTime | dateTimeOffset | Timestamp of when the chat message was created.
+   deletedDateTime | dateTimeOffset | Read-only. Timestamp at which the chat
+     message was deleted, or null if not deleted.
+   etag | string | Read-only. Version number of the chat message.
+   eventDetail | eventMessageDetail | Read-only. If present, represents details of
+     an event that happened in a chat, a channel, or a team, for example, adding
+     new members. For event messages, the messageType property will be set to
+     systemEventMessage.
+   from | chatMessageFromIdentitySet | Details of the sender of the chat message.
+     Can only be set during migration.
+   id | String | Read-only. Unique ID of the message. IDs are unique within a
+     chat/channel/reply-to-message, but might be duplicated in other
+     chats/channels/reply-to-messages.
+   importance | chatMessageImportance | The importance of the message. The
+     possible values are: normal, high, urgent, unknownFutureValue.
+   lastEditedDateTime | dateTimeOffset | Read-only. Timestamp when edits to the
+     chat message were made. Triggers an "Edited" flag in the Teams UI. If no
+     edits are made the value is null.
+   lastModifiedDateTime | dateTimeOffset | Read-only. Timestamp when the chat
+     message is created (initial setting) or modified, including when a reaction
+     is added or removed.
+   locale | string | Locale of the chat message set by the client. Always set to en-us.
+   mentions | chatMessageMention collection | List of entities mentioned in the
+     chat message. Supported entities are: user, bot, team, channel, chat, and tag.
+   messageHistory | chatMessageHistoryItem collection | List of activity history of
+     a message item, including modification time and actions, such as
+     reactionAdded, reactionRemoved, or reaction changes, on the message.
+   messageType | chatMessageType | The type of chat message. The possible values
+     are: message, chatEvent, typing, unknownFutureValue, systemEventMessage. Use
+     the Prefer: include-unknown-enum-members request header to get the following
+     members in this evolvable enum: systemEventMessage.
+   policyViolation | chatMessagePolicyViolation | Defines the properties of a
+     policy violation set by a data loss prevention (DLP) application.
+   reactions | chatMessageReaction collection | Reactions for this chat message
+     (for example, Like).
+   replyToId | string | Read-only. ID of the parent chat message or root chat
+     message of the thread. (Only applies to chat messages in channels, not chats.)
+   subject | string | The subject of the chat message, in plaintext.
+   summary | string | Summary text of the chat message that could be used for push
+     notifications and summary views or fall back views. Only applies to channel
+     chat messages, not chat messages in a chat.
+   webUrl | string | Read-only. Link to the message in Microsoft Teams.
+
+ [Output only markers] Graph writes "Read-only." in prose. Read-only on
+ chatMessage: deletedDateTime, etag, eventDetail, id, lastEditedDateTime,
+ lastModifiedDateTime, replyToId, webUrl. -> JSON Schema readOnly: true.
+ `from` is not marked Read-only but says "Can only be set during migration",
+ which is effectively read-only for this tool -- record the sentence, don't
+ rewrite it into a flag.
+
+ Relationships:
+   hostedContents | chatMessageHostedContent collection | Content in a message
+     hosted by Microsoft Teams - for example, images or code snippets.
+   replies | chatMessage collection | Replies for a specified message. Supports
+     $expand for channel messages.
+
+ JSON representation (chatMessage), verbatim:
+ {
+   "attachments": [{"@odata.type": "microsoft.graph.chatMessageAttachment"}],
+   "body": {"@odata.type": "microsoft.graph.itemBody"},
+   "channelIdentity": {"@odata.type": "microsoft.graph.channelIdentity"},
+   "chatId": "String",
+   "createdDateTime": "String (timestamp)",
+   "deletedDateTime": "String (timestamp)",
+   "etag": "String",
+   "eventDetail": {"@odata.type": "microsoft.graph.eventMessageDetail"},
+   "from": {"@odata.type": "microsoft.graph.chatMessageFromIdentitySet"},
+   "id": "String (identifier)",
+   "importance": "String",
+   "lastEditedDateTime": "String (timestamp)",
+   "lastModifiedDateTime": "String (timestamp)",
+   "locale": "String",
+   "mentions": [{"@odata.type": "microsoft.graph.chatMessageMention"}],
+   "messageHistory": [{"@odata.type": "microsoft.graph.chatMessageHistoryItem"}],
+   "messageType": "String",
+   "policyViolation": {"@odata.type": "microsoft.graph.chatMessagePolicyViolation"},
+   "reactions": [{"@odata.type": "microsoft.graph.chatMessageReaction"}],
+   "replyToId": "String (identifier)",
+   "subject": "String",
+   "summary": "String",
+   "webUrl": "String"
+ }
+
+================================================================================
+ DEPRECATED FIELDS
+================================================================================
+ None documented on either layer for this tool. No chatMessage property and no
+ postMessage parameter carries a deprecation notice.
+
+================================================================================
+ OPEN QUESTIONS (undefined by BOTH layers -- do not invent)
+================================================================================
+ 1. The wire shape of the `body` parameter at the MCP layer. The MCP page's
+    Required parameters line says "body" and the prose says "body.content", which
+    is consistent with Graph's itemBody object -- but the MCP page never says
+    whether the tool takes an object {content, contentType} or a bare string.
+    Layer 2 says object; that is a derivation, not a replicated fact.
+ 2. "only text supported" -- whether the tool REJECTS contentType: "html" with a
+    400, silently downgrades it, or simply does not expose contentType at all.
+    Graph accepts html on this endpoint; the MCP layer narrows it, and the
+    narrowing mechanism is unstated.
+ 3. Whether the MCP tool exposes any of the other settable chatMessage properties
+    (subject, importance, mentions, attachments). None appears in the
+    Required/Optional lines -- and there is no Optional Parameters line at all --
+    but the page does not say they are unavailable either.
+ 4. What "nonempty" means for body.content: whitespace-only, HTML-comment-only,
+    zero-length? Unstated.
+ 5. Whether the response is the raw Graph chatMessage (201 Created) or a reduced
+    payload. No output schema is published.
+ 6. The 429 contract: no Retry-After semantics, no rate-limit numbers, no
+    documented backoff. The prose says "Might return a 429 for throttling" and
+    stops.
+ 7. Error body shapes for 403/404/429 -- status codes only, no payload schema.
+ 8. Whether "Not idempotent" implies the absence of any client-supplied
+    idempotency key. No such parameter is documented on either layer.

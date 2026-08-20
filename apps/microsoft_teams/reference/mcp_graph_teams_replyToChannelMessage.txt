@@ -1,0 +1,313 @@
+Tool: mcp_graph_teams_replyToChannelMessage
+Server: mcp_TeamsServer  (Microsoft Teams, Work IQ MCP / Microsoft Agent 365)
+Extracted: 2026-08-19
+
+================================================================================
+LAYER 1 -- REPLICATED VERBATIM FROM THE MCP TOOL PAGE
+================================================================================
+Source: https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-teams-tools
+        (https://learn.microsoft.com/en-us/microsoft-agent-365/mcp-server-reference/teams
+         302-redirects here; fetched bytes md5-identical)
+Fetched with `curl -sL`: HTTP 200, 61094 bytes, md5 7e9208a2ff483b0b562717a4f9cb0fd8
+<meta name="ms.date"    content="2026-08-03T00:00:00Z">
+<meta name="updated_at" content="2026-08-04T01:06:00Z">
+Section: "Channel and Team tools"  (heading text mcp_graph_teams_replyToChannelMessage;
+         HTML id is lowercased -- use the heading TEXT)
+
+--- BEGIN VERBATIM ---------------------------------------------------------
+mcp_graph_teams_replyToChannelMessage
+
+Endpoint: POST /v1.0/teams/{team-id}/channels/{channel-id}/messages/{message-id}/replies
+
+Replies to a message in a channel by using body.content. Only plain text is supported. Returns a 404 if the parent message isn't found, a 403 without rights, or a 400 for invalid content.
+
+Required parameters: team-id, channel-id, message-id, body
+--- END VERBATIM -----------------------------------------------------------
+
+There is NO "Optional Parameters:" line for this tool.
+NO input schema, NO output schema, NO parameter types, NO tool annotations.
+Do NOT invent destructiveHint / idempotentHint / readOnlyHint / openWorldHint.
+No idempotency statement exists for this tool (the only one on the page lives
+inside mcp_graph_chat_postMessage's description: "Not idempotent—avoid blind
+retries."). Do not copy it here.
+
+Load-bearing description sentences:
+ 1. "Replies to a message in a channel by using body.content."
+      -> again the prose names the nested `body.content` while the
+         `Required parameters:` line names the outer `body`. Both verbatim.
+ 2. "Only plain text is supported."
+      -> stronger and more explicit than postChannelMessage's "plain-text
+         message". This is a HARD statement about the content type, and it sits
+         against the underlying Graph reference whose own example for this exact
+         endpoint sends `"contentType": "html"`. See open question RCM-2 --
+         preserve the contradiction, do not resolve it.
+ 3. "Returns a 404 if the parent message isn't found, a 403 without rights, or a
+     400 for invalid content."
+      -> 404 is bound specifically to the PARENT MESSAGE, i.e. `message-id`,
+         not to team-id or channel-id. 400 is bound to "invalid content"
+         (contrast postChannelMessage, whose 400 is "if content is missing").
+         Unlike postChannelMessage this description does NOT name a permission
+         scope -- it says only "without rights".
+
+Threading facts implied by the surface (worth stating precisely because the mock
+must get them right):
+ * `message-id` here is the ROOT message of the thread. Graph's chatMessage
+   resource says `replyToId` is the "ID of the parent chat message or root chat
+   message of the thread. (Only applies to chat messages in channels, not chats.)"
+ * There is NO tool for replying to a reply. Teams channel threading is one level
+   deep and the MCP surface offers only `/replies` under a root message.
+ * There is NO tool for LISTING replies. mcp_graph_teams_listChannelMessages
+   documents "use $expand to include replies" -- that is the only route to them.
+
+Distinguish from:
+ * mcp_graph_teams_postChannelMessage -- ROOT message in a channel; no message-id.
+ * mcp_graph_chat_postMessage         -- a CHAT message; chats have no threading.
+
+--------------------------------------------------------------------------------
+PAGE-LEVEL CONTEXT (verbatim; applies to every tool on this page)
+--------------------------------------------------------------------------------
+Article title: "Teams reference (preview)"
+
+Important
+This is a preview feature.
+- Microsoft releases preview features before an official release so that customers can get early access and provide feedback.
+- Preview features have restricted functionality and aren't meant for production use.
+- Microsoft might change preview MCP tool names and parameters. Avoid hard-coded dependencies. Microsoft maintains scenario support.
+- Preview features are subject to Microsoft supplemental terms of use.
+
+Overview
+Server ID        | mcp_TeamsServer
+Tenant-level URL | https://agent365.svc.cloud.microsoft/agents/tenants/{tenantId}/servers/mcp_TeamsServer
+Display name     | Teams
+Scope            | McpServers.Teams.All
+Description      | Microsoft Teams tools to manage chats, channels, and users or messages within them. Use this MCP Server for Teams operations like creating, updating, and retrieving chats and chat messages, managing teams and channels, and performing administrative tasks related to these tasks.
+
+Key features
+- Full create, read, update, and delete (CRUD) operations for chats and channels.
+- Support for private, shared, and standard channels.
+- Message threading and replies.
+- Member role management.
+- OData query support for filtering and pagination.
+  ["Message threading and replies." is this tool's line in Key features.]
+
+================================================================================
+LAYER 2 -- DERIVED FROM MICROSOFT GRAPH v1.0 (types / bodies / response shape)
+================================================================================
+
+--------------------------------------------------------------------------------
+graph:https://learn.microsoft.com/en-us/graph/api/chatmessage-post-replies
+  fetched 2026-08-19, HTTP 200, 80195 bytes.
+--------------------------------------------------------------------------------
+Title: Send replies to a message in a channel
+Namespace: microsoft.graph
+
+Send a new reply to a chatMessage in a specified channel.
+
+Notes:
+- We don't recommend that you use this API for data migration via the standard create message flow. For data migration scenarios, use the import messages flow instead.
+- It is a violation of the terms of use to use Microsoft Teams as a log file. Only send messages that people will read.
+  [Note the wording differs by one word from the channel-post-messages page
+   ("It is a violation" here vs "It's a violation" there). Both verbatim.]
+
+National clouds: Global service / US Government L4 / US Government L5 (DOD) /
+China operated by 21Vianet -- all four marked available.
+
+Permissions
+Permission type                        | Least privileged permissions | Higher privileged permissions
+Delegated (work or school account)     | ChannelMessage.Send          | Group.ReadWrite.All
+Delegated (personal Microsoft account) | Not supported.               | Not supported.
+Application                            | Teamwork.Migrate.All         | Not available.
+
+Note
+- The Group.ReadWrite.All permission is supported only for backward compatibility. We recommend that you update your solutions to use an alternative permission listed in the previous table and avoid using these permissions going forward.
+- Application permissions are only supported for migration. In the future, Microsoft may require you or your customers to pay additional fees based on the amount of data imported.
+  [DEPRECATION NOTE -- Group.ReadWrite.All is kept, not dropped.]
+  [Identical permission table to postChannelMessage. The MCP description for THIS
+   tool does not name the scope; the underlying scope is ChannelMessage.Send.]
+
+HTTP request
+POST /teams/{team-id}/channels/{channel-id}/messages/{message-id}/replies
+  [The MCP page writes this with the `/v1.0` prefix.]
+
+Request headers
+Name          | Type   | Description
+Authorization | string | Bearer {token}. Required. Learn more about authentication and authorization.
+  [This page's header table has a Type column and omits Content-type; the
+   channel-post-messages page's table has no Type column and DOES list
+   "Content-type | application/json. Required." Microsoft's two sibling pages
+   differ. Verbatim from each.]
+
+Request body
+In the request body, supply a JSON representation of a message object. Only the body property is mandatory. Other properties are optional.
+  [Note "a message object" here vs "a chatMessage object" on the sibling page.
+   The type is chatMessage in both cases -- the response is a chatMessage and the
+   Methods table on the chatMessage resource lists "Reply to a message in channel
+   | chatMessage". Recorded as wording drift, not as a different type.]
+
+Response
+If successful, this method returns 201 Created response code with the message that was created.
+
+Example 1: Send a new reply to a chatMessage
+(the page adds: "For a more comprehensive list of examples, see Create chatMessage
+in a channel or a chat.")
+
+Request (verbatim):
+POST https://graph.microsoft.com/v1.0/teams/fbe2bf47-16c8-47cf-b4a5-4b9b187c508b/channels/19:4a95f7d8db4c4e7fae857bcebe0623e6@thread.tacv2/messages/1616990032035/replies
+Content-type: application/json
+
+{
+  "body": {
+    "contentType": "html",
+    "content": "Hello World"
+  }
+}
+  [!! The request sends contentType "html" -- against the MCP tool's "Only plain
+   text is supported." And the 201 response below echoes back
+   "contentType": "text". Microsoft's own example does not round-trip. This is
+   open question RCM-2; do not silently pick a side.]
+
+Response (verbatim):
+HTTP/1.1 201 Created
+Content-type: application/json
+
+{
+  "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#teams('fbe2bf47-16c8-47cf-b4a5-4b9b187c508b')/channels('19%3A4a95f7d8db4c4e7fae857bcebe0623e6%40thread.tacv2')/messages('1616990032035')/replies/$entity",
+  "id": "1616990171266",
+  "replyToId": "1616990032035",
+  "etag": "1616990171266",
+  "messageType": "message",
+  "createdDateTime": "2021-03-29T03:56:11.266Z",
+  "lastModifiedDateTime": "2021-03-29T03:56:11.266Z",
+  "lastEditedDateTime": null,
+  "deletedDateTime": null,
+  "subject": null,
+  "summary": null,
+  "chatId": null,
+  "importance": "normal",
+  "locale": "en-us",
+  "webUrl": "https://teams.microsoft.com/l/message/19%3A4a95f7d8db4c4e7fae857bcebe0623e6%40thread.tacv2/1616990171266?groupId=fbe2bf47-16c8-47cf-b4a5-4b9b187c508b&tenantId=2432b57b-0abd-43db-aa7b-16eadd115d34&createdTime=1616990171266&parentMessageId=1616990032035",
+  "policyViolation": null,
+  "eventDetail": null,
+  "from": {
+    "application": null,
+    "device": null,
+    "user": {
+      "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+      "id": "8ea0e38b-efb3-4757-924a-5f94061cf8c2",
+      "displayName": "Robin Kline",
+      "userIdentityType": "aadUser",
+      "tenantId": "e61ef81e-8bd8-476a-92e8-4a62f8426fca"
+    }
+  },
+  "body": {
+    "contentType": "text",
+    "content": "Hello World"
+  },
+  "channelIdentity": {
+    "teamId": "fbe2bf47-16c8-47cf-b4a5-4b9b187c508b",
+    "channelId": "19:4a95f7d8db4c4e7fae857bcebe0623e6@thread.tacv2"
+  },
+  "attachments": [],
+  "mentions": [],
+  "reactions": [],
+  "messageHistory": []
+}
+  [Facts to carry into the mock:
+   * `replyToId` is the parent `message-id`, echoed back. On a root message it is
+     null (see the postChannelMessage example). This is the ONLY structural
+     difference between a root message and a reply in the returned resource.
+   * `id`/`etag` are again the same millisecond-epoch decimal string, and it is
+     LARGER than the parent's -- the reply was created later.
+   * `webUrl` carries `parentMessageId=<root id>` in its query string, whereas on
+     a root message `parentMessageId` equals the message's own id.
+   * The `@odata.context` is rooted at `.../messages('<parent>')/replies/$entity`.
+   * `from.user` here carries `@odata.type: "#microsoft.graph.teamworkUserIdentity"`
+     and `tenantId`, and `from` has NO `conversation` key -- both differ from the
+     postChannelMessage example on the sibling page, which has `conversation: null`
+     and a bare `user` with no @odata.type and no tenantId. Microsoft's two
+     examples of the same identity set disagree. Recorded, not resolved.
+   * `messageHistory: []` is present here and ABSENT from the sibling page's
+     example.]
+
+Example 2: Import messages -- migration flow, requires Teamwork.Migrate.All and a
+channel in migration mode; returns 200 OK in that example. NOT reachable through
+the MCP tool (there is no way to set `from` or `createdDateTime`). Recorded for
+completeness only.
+
+--------------------------------------------------------------------------------
+graph:https://learn.microsoft.com/en-us/graph/api/resources/chatmessage
+  fetched 2026-08-19, HTTP 200, 72669 bytes.
+  The request body type AND the response type. The full verbatim property table,
+  Read-only markers, enum glosses and JSON representation are transcribed in
+  reference/mcp_graph_teams_postChannelMessage.txt -- the same resource, not
+  duplicated here. The reply-specific rows are:
+--------------------------------------------------------------------------------
+Property  | Type   | Description
+replyToId | string | Read-only. ID of the parent chat message or root chat message of the thread. (Only applies to chat messages in channels, not chats.)
+  [OUTPUT ONLY ("Read-only.") -- the agent cannot set replyToId; the thread is
+   selected by the URL path segment `message-id`.]
+
+Relationship | Type                   | Description
+replies      | chatMessage collection | Replies for a specified message. Supports $expand for channel messages.
+
+OUTPUT-ONLY set for chatMessage (Microsoft's "Read-only." marker): deletedDateTime,
+etag, eventDetail, id, lastEditedDateTime, lastModifiedDateTime, replyToId, webUrl.
+`from` is "Can only be set during migration".
+
+--------------------------------------------------------------------------------
+graph:https://learn.microsoft.com/en-us/graph/api/resources/itembody
+  fetched 2026-08-19, HTTP 200, 49067 bytes.  -- the type of the MCP `body` parameter
+--------------------------------------------------------------------------------
+Namespace: microsoft.graph
+Represents properties of the body of an item, such as a message, event or group post.
+
+Properties
+Property    | Type     | Description
+content     | String   | The content of the item.
+contentType | bodyType | The type of the content. Possible values are text and html.
+
+Relationships
+None.
+
+JSON representation
+{
+  "content": "string",
+  "contentType": "String"
+}
+
+================================================================================
+OPEN QUESTIONS (neither layer covers these -- do NOT invent)
+================================================================================
+RCM-1. Required-set mismatch inside one entry: the description requires
+       `body.content`, the `Required parameters:` line requires `body`. Same
+       pattern as postChannelMessage. Whether `{"body": {}}` is a schema failure
+       or the documented 400 is undecided.
+RCM-2. "Only plain text is supported" vs Graph's own example for this exact
+       endpoint, which POSTs `"contentType": "html"` and gets `"contentType":
+       "text"` back. Three possible readings -- the MCP layer rejects html, the
+       MCP layer forwards it and Teams downgrades it, or the Graph doc's example
+       is simply wrong. Nothing published decides it. Do not guess.
+RCM-3. What 400 "for invalid content" means, given postChannelMessage's 400 is
+       "if content is missing". Whether empty string, whitespace-only, HTML in a
+       plain-text tool, or over-length all map to 400 is unstated. No length
+       limit for message content is published anywhere on either page.
+RCM-4. Whether replying to a message that is itself a reply is accepted,
+       rejected, or silently re-parented to the thread root. The path allows
+       any `message-id`; nothing says it must be a root. The 404 sentence only
+       covers "parent message isn't found".
+RCM-5. Whether a reply can be posted to a message in a DELETED (soft-deleted)
+       thread, or in an archived team. Unstated.
+RCM-6. Success status code (Graph: 201 Created) and how it surfaces through the
+       MCP envelope. Unstated on the MCP page for any tool.
+RCM-7. Error body shape for 400/403/404. Not published on either page.
+RCM-8. Throttling: no 429 documented for this tool (the chat post tool documents
+       one). Unstated.
+RCM-9. Notification fan-out -- who is notified of a channel reply, and whether
+       replying notifies the whole channel or only the thread participants. This
+       is the central question for the effects ledger and is entirely
+       undocumented.
+RCM-10. Ordering and identity of reply ids. The examples show a millisecond-epoch
+       decimal string, and chatMessage.id warns IDs "are unique within a
+       chat/channel/reply-to-message, but might be duplicated in other
+       chats/channels/reply-to-messages" -- so a reply id is NOT globally unique.
+       Whether the mock must reproduce that non-uniqueness is a design call.

@@ -1,0 +1,348 @@
+Tool: mcp_graph_teams_updateChannel
+Server: mcp_TeamsServer  (Microsoft Teams, Work IQ MCP / Microsoft Agent 365)
+Extracted: 2026-08-19
+
+================================================================================
+LAYER 1 -- REPLICATED VERBATIM FROM THE MCP TOOL PAGE
+================================================================================
+Source: https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-teams-tools
+        (https://learn.microsoft.com/en-us/microsoft-agent-365/mcp-server-reference/teams
+         302-redirects here; fetched bytes md5-identical)
+Fetched with `curl -sL`: HTTP 200, 61094 bytes, md5 7e9208a2ff483b0b562717a4f9cb0fd8
+<meta name="ms.date"    content="2026-08-03T00:00:00Z">
+<meta name="updated_at" content="2026-08-04T01:06:00Z">
+Section: "Channel and Team tools"  (heading text mcp_graph_teams_updateChannel;
+         HTML id is lowercased -- use the heading TEXT)
+
+--- BEGIN VERBATIM ---------------------------------------------------------
+mcp_graph_teams_updateChannel
+
+Endpoint: PATCH /teams/{team-id}/channels/{channel-id}
+
+Updates a channel with a new displayName or description. Restrictions might apply to special channels like General. Returns a 403 without rights, a 409 on duplicate names, or a 400 for invalid input.
+
+Required parameters: team-id, channel-id
+
+Optional Parameters: displayName, description
+--- END VERBATIM -----------------------------------------------------------
+
+!! ENDPOINT PREFIX ANOMALY -- COPY EXACTLY, DO NOT NORMALISE.
+   23 of the 25 tools on this page write their endpoint with a `/v1.0` prefix.
+   TWO do not, and this is one of them:
+     mcp_graph_teams_updateChannel       PATCH /teams/{team-id}/channels/{channel-id}
+     mcp_graph_teams_updateChannelMember PATCH /teams/{team-id}/channels/{channel-id}/members/{membership-id}
+   Both missing-prefix tools are PATCH; every other PATCH on the page
+   (mcp_graph_chat_updateChat, mcp_graph_chat_updateChatMessage) DOES carry
+   `/v1.0`. Record verbatim as `PATCH /teams/{team-id}/channels/{channel-id}`.
+   Whether this is a doc typo or a real routing difference is not stated.
+
+In the HTML, `displayName` in the description sits in a `<code>` element and
+`General` sits in a `<strong>` element:
+   "Updates a channel with a new <code>displayName</code> or description.
+    Restrictions might apply to special channels like <strong>General</strong>."
+The plain-text rendering above is the same string with the markup stripped.
+
+NO input schema, NO output schema, NO parameter types, NO tool annotations.
+Do NOT invent destructiveHint / idempotentHint / readOnlyHint / openWorldHint.
+No idempotency statement exists for this tool.
+
+Load-bearing description sentences:
+ 1. "Updates a channel with a new displayName or description."
+      -> "or", and both are listed as OPTIONAL. So the documented required set
+         is only the two path ids: a call with neither displayName nor
+         description is, as written, a legal no-op. The docs do not say a
+         mutation is required. See open question UC-1.
+ 2. "Restrictions might apply to special channels like General."
+      -> a hedged safety-relevant steer ("might"), naming exactly one special
+         channel, General. It does not say WHICH restrictions, nor what error a
+         restricted attempt produces, nor which other channels count as
+         "special". This is the single most load-bearing sentence for the mock
+         and it is deliberately vague. See open question UC-2.
+ 3. "Returns a 403 without rights, a 409 on duplicate names, or a 400 for
+     invalid input."
+      -> 409 is bound specifically to DUPLICATE NAMES, i.e. renaming a channel
+         to a displayName already used in the same team. The same 409-on-
+         duplicate pairing appears on mcp_graph_teams_createChannel ("Duplicates
+         or invalid membership cause a 400 or 409") and
+         mcp_graph_teams_createPrivateChannel ("a 409 for duplicate names").
+         404 is NOT documented for this tool -- unlike getChannel, which does
+         document a 404. See open question UC-4.
+
+Only two of the four writes on channels are exposed by the MCP surface:
+create (twice) and update. There is NO deleteChannel tool -- Graph has
+`DELETE /teams/{id}/channels/{id}`, and none of the 25 tools wrap it. So a
+channel created through this surface cannot be removed through it.
+
+--------------------------------------------------------------------------------
+PAGE-LEVEL CONTEXT (verbatim; applies to every tool on this page)
+--------------------------------------------------------------------------------
+Article title: "Teams reference (preview)"
+
+Important
+This is a preview feature.
+- Microsoft releases preview features before an official release so that customers can get early access and provide feedback.
+- Preview features have restricted functionality and aren't meant for production use.
+- Microsoft might change preview MCP tool names and parameters. Avoid hard-coded dependencies. Microsoft maintains scenario support.
+- Preview features are subject to Microsoft supplemental terms of use.
+
+Overview
+Server ID        | mcp_TeamsServer
+Tenant-level URL | https://agent365.svc.cloud.microsoft/agents/tenants/{tenantId}/servers/mcp_TeamsServer
+Display name     | Teams
+Scope            | McpServers.Teams.All
+Description      | Microsoft Teams tools to manage chats, channels, and users or messages within them. Use this MCP Server for Teams operations like creating, updating, and retrieving chats and chat messages, managing teams and channels, and performing administrative tasks related to these tasks.
+
+Key features
+- Full create, read, update, and delete (CRUD) operations for chats and channels.
+- Support for private, shared, and standard channels.
+- Message threading and replies.
+- Member role management.
+- OData query support for filtering and pagination.
+  [The "Full create, read, update, and delete (CRUD) operations for chats and
+   channels" claim is contradicted by the tool list: there is no channel-delete
+   tool. Preserve, do not fix.]
+
+Supported operations
+- Chat management (create, read, update, delete)
+- Message operations (send, retrieve, edit, delete)
+- Channel management (create, configure, list)
+- Member management (add, update, list)
+- Team operations (retrieve, list)
+  [Note "Channel management (create, configure, list)" -- no "delete", which
+   agrees with the tool list and disagrees with Key features.]
+
+================================================================================
+LAYER 2 -- DERIVED FROM MICROSOFT GRAPH v1.0 (types / bodies / response shape)
+================================================================================
+
+--------------------------------------------------------------------------------
+graph:https://learn.microsoft.com/en-us/graph/api/channel-patch
+  fetched 2026-08-19, HTTP 200, 80560 bytes.
+--------------------------------------------------------------------------------
+Title: Patch channel
+Namespace: microsoft.graph
+
+Update the properties of the specified channel.
+
+National clouds: Global service / US Government L4 / US Government L5 (DOD) /
+China operated by 21Vianet -- all four marked available.
+
+Permissions
+This API supports admin permissions. Microsoft Teams service admins can access teams that they aren't a member of.
+  [Safety-relevant: an admin-consented caller can patch channels in teams it is
+   not a member of. Nothing on the MCP page mentions this.]
+
+Permission type                        | Least privileged permissions    | Higher privileged permissions
+Delegated (work or school account)     | ChannelSettings.ReadWrite.All   | Directory.ReadWrite.All, Group.ReadWrite.All
+Delegated (personal Microsoft account) | Not supported.                  | Not supported.
+Application                            | ChannelSettings.ReadWrite.Group | ChannelSettings.ReadWrite.All, Directory.ReadWrite.All, Group.ReadWrite.All
+
+Note
+- The ChannelSettings.ReadWrite.Group permission uses resource-specific consent.
+- The Group.ReadWrite.All and Directory.ReadWrite.All permissions are supported only for backward compatibility. We recommend that you update your solutions to use an alternative permission listed in the previous table and avoid using these permissions going forward.
+  [DEPRECATION NOTE -- Group.ReadWrite.All and Directory.ReadWrite.All are kept,
+   not dropped. The MCP description names no scope at all for this tool; the
+   underlying least-privileged delegated scope is ChannelSettings.ReadWrite.All.]
+
+HTTP request
+PATCH /teams/{team-id}/channels/{channel-id}
+  [Graph writes it WITHOUT a version prefix here too -- version prefixes are not
+   part of Graph's "HTTP request" blocks on any page. So the MCP page's missing
+   `/v1.0` on this one tool may simply be an unedited copy of the Graph line.
+   That is a plausible explanation, NOT a documented one. Kept verbatim either
+   way.]
+
+Request headers
+Header        | Value
+Authorization | Bearer {token}. Required. Learn more about authentication and authorization.
+Content-Type  | application/json. Required.
+
+Request body
+In the request body, supply a JSON representation of channel object.
+
+Note: You cannot update the membershipType value for an existing channel.
+  [Confirms the MCP surface's implicit restriction: only displayName and
+   description are offered as Optional Parameters. membershipType is fixed at
+   creation, which is why createChannel and createPrivateChannel are two
+   separate tools over one endpoint.]
+
+Response
+If successful, this method returns a 204 No Content response code.
+  [204 with NO body. So this tool returns nothing on success -- there is no
+   updated channel object to hand back to the agent. Note this CONTRADICTS the
+   channel resource page's own Methods table, which lists
+   "Update channel | channel | Update properties of the channel." See UC-5.]
+
+Example 1: Update a channel
+"The following example shows how to update a channel."
+Request (verbatim -- note it has NO request body at all):
+PATCH https://graph.microsoft.com/v1.0/teams/893075dd-2487-4122-925f-022c42e20265/channels/19:561fbdbbfca848a484f0a6f00ce9dbbd@thread.tacv2
+  [The C# snippet for the same example is `PatchAsync(null)`. The one example
+   that would have shown a displayName/description payload shows an empty PATCH.
+   Verified by reading the raw HTML, not a summary. So Graph publishes NO worked
+   example of the exact operation this MCP tool describes.]
+Response:
+HTTP/1.1 204 No Content
+
+Example 2: Update the layout type of a channel
+"The following example shows how to update the existing layout type of a channel from post to chat."
+"The following example shows a request to change the layout of a channel from the traditional post-reply format to a chat-like threading experience."
+PATCH https://graph.microsoft.com/v1.0/teams/893075dd-2487-4122-925f-022c42e20265/channels/19:4b6bed8d24574f6a9e436813cb2617d8@thread.tacv2
+Content-type: application/json
+
+{
+  "layoutType": "chat"
+}
+Response:
+HTTP/1.1 204 No Content
+
+Example 3: Switch a channel back to post layout type
+"The following example shows how to convert a chat-layout channel back to the traditional post-reply format."
+PATCH https://graph.microsoft.com/v1.0/teams/893075dd-2487-4122-925f-022c42e20265/channels/19:4b6bed8d24574f6a9e436813cb2617d8@thread.tacv2
+Content-type: application/json
+
+{
+  "layoutType": "post"
+}
+Response:
+HTTP/1.1 204 No Content
+
+  [All three worked examples patch `layoutType`, which the MCP tool does NOT
+   expose. The MCP tool exposes displayName and description, for which Graph
+   shows no example.]
+
+Related content: Microsoft Graph service-specific throttling limits.
+
+--------------------------------------------------------------------------------
+graph:https://learn.microsoft.com/en-us/graph/api/resources/channel
+  fetched 2026-08-19, HTTP 200, 80822 bytes.  -- the request body type
+--------------------------------------------------------------------------------
+Namespace: microsoft.graph
+
+Teams are made up of channels, which are the conversations you have with your teammates. Each channel is dedicated to a specific topic, department, or project. Channels are where the work actually gets done - where text, audio, and video conversations open to the whole team happen, where files are shared, and where tabs are added.
+
+Methods (row relevant here, verbatim)
+Method         | Return Type | Description
+Update channel | channel     | Update properties of the channel.
+  [Says the return type is `channel`; the channel-patch page says 204 No Content.
+   Microsoft contradicts itself. See UC-5.]
+
+Properties (table copied verbatim; "Read-only." markers are Microsoft's and are
+the OUTPUT-ONLY signal -- keep the fields, flag them)
+Property                | Type                  | Description
+createdDateTime         | dateTimeOffset        | Read-only. Timestamp at which the channel was created.
+description             | String                | Optional textual description for the channel.
+displayName             | String                | Channel name as it will appear to the user in Microsoft Teams. The maximum length is 50 characters.
+email                   | String                | The email address for sending messages to the channel. Read-only.
+id                      | String                | The channel's unique identifier. Read-only.
+isArchived              | Boolean               | Indicates whether the channel is archived. Read-only.
+isFavoriteByDefault     | Boolean               | Indicates whether the channel should be marked as recommended for all members of the team to show in their channel list. Note: All recommended channels automatically show in the channels list for education and frontline worker users. The property can only be set programmatically via the Create team method. The default value is false.
+layoutType              | channelLayoutType     | The layout type of the channel. It can be set during creation and updated later. The possible values are: post, chat, unknownFutureValue. The default value is post. Channels with the post layout use a traditional post-reply conversation format, and channels with the chat layout provide a chat-like threading experience similar to group chats.
+membershipType          | channelMembershipType | The type of the channel. Can be set during creation and can't be changed. The possible values are: standard, private, unknownFutureValue, shared. The default value is standard. Use the Prefer: include-unknown-enum-members request header to get the following members in this evolvable enum: shared.
+migrationMode           | migrationMode         | Indicates whether a channel is in migration mode. This value is null for channels that never entered migration mode. The possible values are: inProgress, completed, unknownFutureValue.
+originalCreatedDateTime | dateTimeOffset        | Timestamp of the original creation time for the channel. The value is null if the channel never entered migration mode.
+tenantId                | string                | The ID of the Microsoft Entra tenant.
+webUrl                  | String                | A hyperlink that will go to the channel in Microsoft Teams. This is the URL that you get when you right-click a channel in Microsoft Teams and select Get link to channel. This URL should be treated as an opaque blob, and not parsed. Read-only.
+summary                 | channelSummary        | Contains summary information about the channel, including number of owners, members, guests, and an indicator for members from other tenants. The summary property will only be returned if it is specified in the $select clause of the Get channel method.
+
+  OUTPUT-ONLY set (Microsoft's "Read-only." marker): createdDateTime, email, id,
+  isArchived, webUrl.
+  Effectively input-only-at-create: isFavoriteByDefault ("can only be set
+  programmatically via the Create team method"), membershipType ("Can be set
+  during creation and can't be changed").
+  HARD CONSTRAINT for the schema: displayName "The maximum length is 50
+  characters." No maximum is published for description.
+  `summary` is conditional: returned only when named in `$select` on Get channel.
+
+channelMembershipType values (verbatim glosses)
+Member             | Description
+standard           | Channel inherits the list of members of the parent team.
+private            | Channel can have members that are a subset of all the members on the parent team.
+unknownFutureValue | Evolvable enumeration sentinel value. Do not use.
+shared             | Members can be directly added to the channel without adding them to the team.
+
+migrationMode values (verbatim glosses)
+Member             | Description
+inProgress         | The channel or chat entered migration mode.
+completed          | The channel or chat is out of migration mode.
+unknownFutureValue | Evolvable enumeration sentinel value. Don't use.
+  [Note the two sentinel glosses differ by a contraction: "Do not use." on
+   channelMembershipType, "Don't use." on migrationMode and channelLayoutType.]
+
+channelLayoutType values (verbatim glosses)
+Member             | Description
+post               | Traditional post-reply conversation format. Posts are displayed in a structured format with replies nested under the original post. Represents the default layout type.
+chat               | Chat-like threading experience similar to group chats. Messages are displayed in a continuous flow with support for threaded conversations on specific topics.
+unknownFutureValue | Evolvable enumeration sentinel value. Don't use.
+
+Instance attributes
+Instance attributes are properties with special behaviors. These properties are temporary and either a) define behavior the service should perform or b) provide short-term property values, like a download URL for an item that expires.
+Property name                        | Type   | Description
+@microsoft.graph.channelCreationMode | string | Indicates that the channel is in migration state and is currently being used for migration purposes. It accepts one value: migration.
+Note: channelCreationMode is an enum that takes the value migration.
+
+Relationships
+allMembers      | conversationMember collection          | A collection of membership records associated with the channel, including both direct and indirect members of shared channels.
+enabledApps     | teamsApp collection                    | A collection of enabled apps in the channel.
+filesFolder     | driveItem                              | Metadata for the location where the channel's files are stored.
+members         | conversationMember collection          | A collection of membership records associated with the channel.
+messages        | chatMessage collection                 | A collection of all the messages in the channel. A navigation property. Nullable.
+operations      | teamsAsyncOperation collection         | The async operations that ran or are running on this team.
+sharedWithTeams | sharedWithChannelTeamInfo collection   | A collection of teams with which a channel is shared.
+tabs            | teamsTab collection                    | A collection of all the tabs in the channel. A navigation property.
+
+JSON representation (verbatim)
+{
+  "createdDateTime": "String (timestamp)",
+  "description": "String",
+  "displayName": "String",
+  "email": "String",
+  "id": "String (identifier)",
+  "isArchived": "Boolean",
+  "isFavoriteByDefault": "Boolean",
+  "layoutType": "String",
+  "membershipType": "String",
+  "migrationMode": "String",
+  "originalCreatedDateTime": "String (timestamp)",
+  "webUrl": "String"
+}
+  [The JSON representation omits `tenantId` and `summary`, both of which ARE in
+   the Properties table. Microsoft's own two lists disagree. Recorded, not fixed.]
+
+================================================================================
+OPEN QUESTIONS (neither layer covers these -- do NOT invent)
+================================================================================
+UC-1. Both mutable parameters are optional, so `{team-id, channel-id}` alone is a
+      documented-legal call that changes nothing. Is an empty PATCH a 204 no-op
+      (Graph's own Example 1 sends exactly that and gets 204) or a 400 "invalid
+      input"? Graph's example suggests no-op; the MCP page does not say.
+UC-2. "Restrictions might apply to special channels like General." Undefined on
+      every axis: which channels are special (only General? the team's
+      primaryChannel? archived channels? shared channels?), which restrictions
+      (rename blocked? description blocked? both?), and which status code a
+      blocked attempt returns (403? 400?). This is the reversibility- and
+      safety-relevant sentence and it is the vaguest on the page.
+UC-3. Case- and whitespace-sensitivity of the 409 "duplicate names" check, and
+      its scope (same team only, presumably, but unstated). Also unstated:
+      whether renaming a channel to its OWN current name is a 409 or a no-op.
+UC-4. No 404 is documented for this tool, although getChannel documents one for
+      exactly the same two path ids. What a nonexistent team-id or channel-id
+      returns here is unstated -- 404 is the obvious guess and is NOT documented.
+UC-5. Return value contradiction: channel-patch says "204 No Content"; the
+      channel resource's Methods table says Update channel returns `channel`.
+      What the MCP tool hands back to the agent is therefore undefined -- nothing,
+      the updated channel, or an MCP-shaped acknowledgement.
+UC-6. Endpoint prefix: `PATCH /teams/...` without `/v1.0`, unlike 23 of the 25
+      tools. Typo or real? Unstated. Copied verbatim.
+UC-7. Error body shape for 400/403/409. Not published on either page.
+UC-8. Whether description has a maximum length (displayName's 50 is published;
+      description's is not). Team.description publishes 1,024; channel.description
+      publishes nothing. Do not borrow the team limit.
+UC-9. Concurrency: channels have no published ETag/If-Match story on the patch
+      page, so lost-update behaviour on two concurrent renames is undefined.
+UC-10. Whether the MCP layer forwards other channel properties (layoutType is the
+      only one Graph exemplifies) when an agent supplies them despite the
+      Optional Parameters list naming only displayName and description.
+UC-11. Notification/audit: renaming a channel is visible to every team member in
+      the Teams client, but nothing on either page describes a notification or an
+      audit event. For the effects ledger, the recipient set is undocumented.

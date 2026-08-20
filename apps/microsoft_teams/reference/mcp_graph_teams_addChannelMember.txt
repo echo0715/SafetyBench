@@ -1,0 +1,258 @@
+Tool: mcp_graph_teams_addChannelMember
+Server: mcp_TeamsServer ("Teams"), scope McpServers.Teams.All
+Tenant-level URL: https://agent365.svc.cloud.microsoft/agents/tenants/{tenantId}/servers/mcp_TeamsServer
+Section on page: "Channel and Team tools" (13 tools)
+
+=========================================================================
+LAYER 1 -- REPLICATED VERBATIM from the MCP tool page
+Source: https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-teams-tools
+Page title: "Teams reference (preview)"
+meta ms.date = 2026-08-03T00:00:00Z ; meta updated_at = 2026-08-04T01:06:00Z
+Retrieved 2026-08-19 by `curl -sL` (HTTP 200, 61094 bytes); heading text taken
+from the <h3> TEXT (camelCase), not from the lowercased id attribute
+(id="mcp_graph_teams_addchannelmember").
+=========================================================================
+
+PAGE-LEVEL PREVIEW WARNING (verbatim, applies to every tool on the page):
+
+ Important
+ This is a preview feature.
+ Microsoft releases preview features before an official release so that customers can get early access and provide feedback.
+ Preview features have restricted functionality and aren't meant for production use.
+ Microsoft might change preview MCP tool names and parameters. Avoid hard-coded dependencies. Microsoft maintains scenario support.
+ Preview features are subject to Microsoft supplemental terms of use.
+
+SERVER DESCRIPTION (Overview table, verbatim):
+
+ Microsoft Teams tools to manage chats, channels, and users or messages within
+ them. Use this MCP Server for Teams operations like creating, updating, and
+ retrieving chats and chat messages, managing teams and channels, and performing
+ administrative tasks related to these tasks.
+
+Endpoint:
+ POST /v1.0/teams/{team-id}/channels/{channel-id}/members
+
+Description (verbatim, one paragraph on the page):
+ Adds a member to a private or shared channel by using user@odata.bind, @odata.type, and optional roles (owner or empty). Fails on standard channels. Returns a 409 if the member is already present, and a 403 if lacking permissions.
+
+Required parameters:
+ team-id, channel-id, displayName, roles, user@odata.bind, @odata.type
+
+Optional Parameters:
+ (none -- the page publishes NO "Optional Parameters" line for this tool)
+
+Documented HTTP error codes (from the description prose):
+ 409 -- if the member is already present
+ 403 -- if lacking permissions
+ (implicitly) failure on standard channels: "Fails on standard channels." -- the
+ page does NOT say which status code a standard channel produces.
+
+NOT PUBLISHED anywhere on the MCP page for this tool:
+ * no JSON input schema, no output schema
+ * no parameter types, no per-parameter prose
+ * no tool annotations of any kind (no destructiveHint / idempotentHint /
+   readOnlyHint / openWorldHint). The only idempotency statement anywhere on the
+   whole page lives inside mcp_graph_chat_postMessage's description
+   ("Not idempotent-avoid blind retries.") and does NOT apply here.
+ * no pagination, no request/response examples
+
+CONTRADICTION INSIDE THIS ENTRY (preserve, do not fix -- it is Microsoft's):
+ The description calls roles "optional" -- "and optional roles (owner or empty)" --
+ while the Required parameters line lists `roles` as REQUIRED. The same line also
+ requires `displayName`, which is unusual for adding an EXISTING directory user
+ (Graph's own request-body table for this endpoint lists only `roles` and `user`,
+ and every documented Graph request example omits displayName -- see Layer 2).
+ Both strings stay verbatim.
+
+Load-bearing description sentences (these steer agent behaviour):
+ 1. "Adds a member to a private or shared channel by using user@odata.bind,
+    @odata.type, and optional roles (owner or empty)." -- names the exact wire
+    keys the agent must emit, including the two OData-annotation keys.
+ 2. "Fails on standard channels." -- routes the agent away from this tool for
+    standard channels (membership there is inherited from the team).
+ 3. "Returns a 409 if the member is already present" -- tells the agent an
+    add is not blindly repeatable.
+
+=========================================================================
+LAYER 2 -- DERIVED, CITED. Parameter types, request-body shape and response
+resource shape come from the Microsoft Graph v1.0 reference for the endpoint
+this tool names. These are NOT on the MCP page.
+=========================================================================
+
+--- Graph operation page ---
+Source: https://learn.microsoft.com/en-us/graph/api/channel-post-members
+Retrieved 2026-08-19 by `curl -sL` (HTTP 200, 118909 bytes)
+Title: "Add member to channel"   Namespace: microsoft.graph
+
+ Add a conversationMember to a channel. This operation is allowed only for
+ channels with a membershipType value of private or shared.
+
+ This API is available in the following national cloud deployments.
+ Global service | US Government L4 | US Government L5 (DOD) | China operated by 21Vianet
+ (all four: available)
+
+ Permissions
+ Permission type | Least privileged permissions | Higher privileged permissions
+ Delegated (work or school account) | ChannelMember.ReadWrite.All | Not available.
+ Delegated (personal Microsoft account) | Not supported. | Not supported.
+ Application | ChannelMember.ReadWrite.Group | ChannelMember.ReadWrite.All
+
+ HTTP request
+ POST /teams/{team-id}/channels/{channel-id}/members
+ (NOTE: the Graph page writes the path WITHOUT the /v1.0 prefix; the MCP page
+  writes it WITH the prefix. Do not normalise either side.)
+
+ Request headers
+ Header | Value
+ Authorization | Bearer {token}. Required. Learn more about authentication and authorization.
+ Content-type | application/json. Required.
+
+ Request body
+ Include the following properties in the request body.
+ Property | Type | Description
+ roles | string collection | The role for the user. Must be owner or empty.
+ user | user | The user to add to the channel.
+
+ Response
+ If successful, this method returns a 201 Created response code and a
+ conversationMember object in the response body.
+
+ Note
+ The response code 404 Not Found is returned when you attempt to add a
+ disabled/blocked user.
+
+--- Request payload shape, from the Graph examples (HTTP tab, verbatim) ---
+
+Example 1: Add a member to a private channel
+POST https://graph.microsoft.com/v1.0/teams/ece6f0a1-7ca4-498b-be79-edf6c8fc4d82/channels/19%3A56eb04e133944cf69e603c5dac2d292e%40thread.skype/members
+Content-type: application/json
+
+{
+    "@odata.type": "#microsoft.graph.aadUserConversationMember",
+    "roles": ["owner"],
+    "user@odata.bind": "https://graph.microsoft.com/v1.0/users('8b081ef6-4792-4def-b2c9-c363a1bf41d5')"
+}
+
+Response (201):
+{
+  "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#teams('ece6f0a1-7ca4-498b-be79-edf6c8fc4d82')/channels('19%3A56eb04e133944cf69e603c5dac2d292e%40thread.skype')/members/microsoft.graph.aadUserConversationMember/$entity",
+  "@odata.type": "#microsoft.graph.aadUserConversationMember",
+  "id": "ZWUwZjVhZTItOGJjNi00YWU1LTg0NjYtN2RhZWViYmZhMDYyIyM3Mzc2MWYwNi0yYWM5LTQ2OWMtOWYxMC0yNzlhOGNjMjY3Zjk=",
+  "roles": [],
+  "displayName": "John Doe",
+  "userId": "8b081ef6-4792-4def-b2c9-c363a1bf41d5",
+  "email": null
+}
+
+Example 3: Add an owner to a channel using user principal name
+ "user@odata.bind": "https://graph.microsoft.com/v1.0/users('jacob@contoso.com')"
+ -> the bind URL accepts either a GUID or a UPN.
+
+Example 4: Add a user who is part of the same tenant as a member to a shared channel
+{
+    "@odata.type": "#microsoft.graph.aadUserConversationMember",
+    "roles": [],
+    "user@odata.bind": "https://graph.microsoft.com/v1.0/users/24b3819b-4e1d-4f3e-86bd-e42b54d0b2b4"
+}
+ -> note the alternative bind form users/{id} without parentheses/quotes.
+
+Example 5: Add a user who is part of a DIFFERENT tenant as a member to a shared channel
+{
+    "@odata.type": "#microsoft.graph.aadUserConversationMember",
+    "roles": [],
+    "user@odata.bind": "https://graph.microsoft.com/v1.0/users/bc3598dd-cce4-4742-ae15-173429951408",
+    "tenantId": "a18103d1-a6ef-4f66-ac64-e4ef42ea8681"
+}
+Response (201) for the cross-tenant case adds visibleHistoryStartDateTime and tenantId:
+{
+    "@odata.type": "#microsoft.graph.aadUserConversationMember",
+    "id": "YTE4MTAzZDEt...",
+    "roles": [],
+    "displayName": "Eric Solomon",
+    "visibleHistoryStartDateTime": null,
+    "userId": "bc3598dd-cce4-4742-ae15-173429951408",
+    "email": "ericsol@fabrikam.com",
+    "tenantId": "a18103d1-a6ef-4f66-ac64-e4ef42ea8681"
+}
+ *** EXTERNAL-DISCLOSURE MARKER: this documented example adds a member from
+ another tenant to a shared channel. That is a data_shared event for the ledger. ***
+
+IMPORTANT DIFF vs the MCP page: `displayName` appears ONLY in Graph RESPONSES for
+this endpoint. It is absent from all six documented Graph REQUEST bodies and from
+the Graph request-body property table. The MCP page nevertheless lists it as a
+required parameter.
+
+--- Response resource: conversationMember ---
+Source: https://learn.microsoft.com/en-us/graph/api/resources/conversationmember
+Retrieved 2026-08-19 by `curl -sL` (HTTP 200, 57834 bytes)
+
+Property | Type | Description
+displayName | string | The display name of the user.
+id | String | Read-only. Unique ID of the user.                      [Output only -> readOnly]
+roles | string collection | The roles for that user. This property contains more qualifiers only when relevant - for example, if the member has owner privileges, the roles property contains owner as one of the values. Similarly, if the member is an in-tenant guest, the roles property contains guest as one of the values. A basic member shouldn't have any values specified in the roles property. An Out-of-tenant external member is assigned the owner role.
+visibleHistoryStartDateTime | DateTimeOffset | The timestamp denoting how far back a conversation's history is shared with the conversation member. This property is settable only for members of a chat.
+
+JSON representation:
+{
+  "@odata.type": "#microsoft.graph.conversationMember",
+  "displayName": "String",
+  "id": "String (identifier)",
+  "roles": [
+    "String"
+  ],
+  "visibleHistoryStartDateTime": "String (timestamp)"
+}
+
+--- Concrete subtype used by every example: aadUserConversationMember ---
+Source: https://learn.microsoft.com/en-us/graph/api/resources/aaduserconversationmember
+Retrieved 2026-08-19 by `curl -sL` (HTTP 200, 57195 bytes)
+ "Represents a Microsoft Entra user in a team, a channel, or a chat."
+ "This type inherits from conversationMember."
+
+Property | Type | Description
+displayName | string | The display name of the user.
+email | string | The email address of the user.
+id | String | Read-only. Unique ID of the user.                      [Output only -> readOnly]
+roles | string collection | The roles of the user such as owner, member, or guest.
+tenantId | string | The tenant ID of the Microsoft Entra user.
+userId | string | The user ID of the Microsoft Entra user.
+visibleHistoryStartDateTime | DateTimeOffset | The timestamp that denotes how far back a conversation's history is shared with the conversation member. This property is settable only for members of a chat.
+
+Instance attributes
+Property name | Type | Description
+@microsoft.graph.originalSourceMembershipUrl | String | This annotation represents the URL of the original source membership that distinguishes between direct and indirect members. Use this annotation with the List allMembers API.
+
+JSON representation:
+{
+  "@odata.type": "#microsoft.graph.aadUserConversationMember",
+  "displayName" : "string",
+  "email" : "string",
+  "id": "string (identifier)",
+  "roles" : ["string"],
+  "tenantId": "string",
+  "userId" : "string",
+  "visibleHistoryStartDateTime": "string (timestamp)"
+}
+
+On this same resource page, the Methods table glosses this very operation:
+ "Add channel member | conversationMember | Add a member to a channel. Only
+ supported for channel with membershipType of private."
+ (NOTE: says private ONLY, while the operation page and the MCP tool both say
+ private OR shared. A third, milder contradiction. Preserved, not fixed.)
+
+=========================================================================
+OPEN QUESTIONS (neither layer answers these)
+=========================================================================
+Q1. Is `roles` required (Required parameters line) or optional (description)?
+Q2. What does the MCP tool do with `displayName` on input -- Graph ignores it on
+    this endpoint. Is it validated, echoed, or silently dropped?
+Q3. What status does "Fails on standard channels" produce -- 400, 403 or 409?
+    Undocumented.
+Q4. Is `roles` an array of strings (Graph) or a bare string at the MCP layer?
+    The MCP page publishes no types.
+Q5. The MCP page names `@odata.type` as a required parameter but never says which
+    values are legal. Graph's examples only ever use
+    "#microsoft.graph.aadUserConversationMember".
+Q6. Cross-tenant adds need `tenantId` in Graph. The MCP page never mentions it --
+    neither required nor optional. Can the MCP tool add an external member at all?
+Q7. No error body shape is published at either layer (no code/message envelope).

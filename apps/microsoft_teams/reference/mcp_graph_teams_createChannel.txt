@@ -1,0 +1,381 @@
+Tool: mcp_graph_teams_createChannel
+Server: mcp_TeamsServer ("Teams"), scope McpServers.Teams.All
+Tenant-level URL: https://agent365.svc.cloud.microsoft/agents/tenants/{tenantId}/servers/mcp_TeamsServer
+Section on page: "Channel and Team tools" (13 tools)
+
+=========================================================================
+LAYER 1 -- REPLICATED VERBATIM from the MCP tool page
+Source: https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-teams-tools
+Page title: "Teams reference (preview)"
+meta ms.date = 2026-08-03T00:00:00Z ; meta updated_at = 2026-08-04T01:06:00Z
+Retrieved 2026-08-19 by `curl -sL` (HTTP 200, 61094 bytes); tool name taken from
+the <h3> TEXT (camelCase), not the lowercased id ("mcp_graph_teams_createchannel").
+=========================================================================
+
+PAGE-LEVEL PREVIEW WARNING (verbatim, applies to every tool on the page):
+
+ Important
+ This is a preview feature.
+ Microsoft releases preview features before an official release so that customers can get early access and provide feedback.
+ Preview features have restricted functionality and aren't meant for production use.
+ Microsoft might change preview MCP tool names and parameters. Avoid hard-coded dependencies. Microsoft maintains scenario support.
+ Preview features are subject to Microsoft supplemental terms of use.
+
+Endpoint:
+ POST /v1.0/teams/{team-id}/channels
+
+Description (verbatim, one paragraph on the page):
+ Creates a channel in a team with displayName, optional description, membershipType (standard, private, shared), and optional members. Private or shared channels require explicit members. Duplicates or invalid membership cause a 400 or 409.
+
+Required parameters:
+ team-id, displayName
+
+Optional Parameters:
+ description, membershipType, members
+
+Documented HTTP error codes (from the description prose):
+ 400 or 409 -- "Duplicates or invalid membership cause a 400 or 409."
+ (The page does not say which of the two maps to which cause.)
+
+NOT PUBLISHED anywhere on the MCP page for this tool:
+ * no JSON input schema, no output schema
+ * no parameter types, no per-parameter prose
+ * no tool annotations of any kind (no destructiveHint / idempotentHint /
+   readOnlyHint / openWorldHint anywhere on the page). The one idempotency
+   statement on the whole page is inside mcp_graph_chat_postMessage's description
+   ("Not idempotent-avoid blind retries.") and does NOT apply here.
+ * no request/response examples, no shape for `members`
+
+*** DOC-INTERNAL CONTRADICTION #1 -- TWO TOOLS, ONE ENDPOINT (preserve) ***
+ mcp_graph_teams_createChannel and mcp_graph_teams_createPrivateChannel BOTH
+ document `POST /v1.0/teams/{team-id}/channels` -- byte-identical Endpoint lines,
+ verified by extracting both. They differ only in that the private one fixes
+ membershipType=private and promotes `members` from optional to required (with
+ "at least one owner"). The surface therefore gives an agent two ways to do one
+ thing, with different required sets. See the sibling reference file.
+
+ Second-order inconsistency inside THIS description: it says
+ "Private or shared channels require explicit members", yet `members` is listed
+ under Optional Parameters -- i.e. the required set is conditional on a value the
+ required set does not capture. Both strings stay verbatim.
+
+Load-bearing description sentences (these steer agent behaviour):
+ 1. "Creates a channel in a team with displayName, optional description,
+    membershipType (standard, private, shared), and optional members." -- this is
+    the ONLY place the MCP page enumerates the membershipType values. Note it
+    lists three and omits Graph's `unknownFutureValue` sentinel.
+ 2. "Private or shared channels require explicit members." -- a conditional
+    requirement the parameter lists do not express.
+ 3. "Duplicates or invalid membership cause a 400 or 409." -- tells the agent
+    that retrying a create with the same displayName is not safe.
+
+=========================================================================
+LAYER 2 -- DERIVED, CITED. Parameter types, request-body shape and response
+resource shape come from the Microsoft Graph v1.0 reference for the endpoint
+this tool names. These are NOT on the MCP page.
+=========================================================================
+
+--- Graph operation page ---
+Source: https://learn.microsoft.com/en-us/graph/api/channel-post
+Retrieved 2026-08-19 by `curl -sL` (HTTP 200, 134905 bytes)
+Title: "Create channel"   Namespace: microsoft.graph
+Page footer "Last updated on 2026-04-22"
+
+ Create a new channel in a team, as specified in the request body. When you
+ create a channel, the maximum length of the channel's displayName is 50
+ characters. This is the name that appears to the user in Microsoft Teams.
+
+ If you're creating a private channel, you can add a maximum of 200 members.
+
+ Note
+ Some special characters in the channel name cause the Get filesFolder API to
+ return an error. For details, see Known issues.
+ When you create a private or shared channel, the SharePoint site might fail to
+ provision. If the site fails to provision after five minutes, use the Get
+ filesFolder API to trigger provisioning.
+ You can create shared channels with only one owner initially. Adding multiple
+ owners results in a 400 Bad Request error code. After the initial request, you
+ can add more owners using the Add member to channel API.
+ Shared channel creation isn't supported in Microsoft Graph China (21Vianet).
+
+ This API is available in the following national cloud deployments.
+ Global service | US Government L4 | US Government L5 (DOD) | China operated by 21Vianet
+ (all four: available)
+
+ Permissions
+ This API supports admin permissions. Microsoft Teams service admins can access
+ teams that they are not a member of.
+ Permission type | Least privileged permissions | Higher privileged permissions
+ Delegated (work or school account) | Channel.Create | Directory.ReadWrite.All, Group.ReadWrite.All
+ Delegated (personal Microsoft account) | Not supported. | Not supported.
+ Application | Channel.Create.Group | Channel.Create, Directory.ReadWrite.All, Group.ReadWrite.All, Teamwork.Migrate.All
+
+ Note
+ The Group.ReadWrite.All and Directory.ReadWrite.All permissions are supported
+ only for backward compatibility. We recommend that you update your solutions to
+ use an alternative permission listed in the previous table and avoid using these
+ permissions going forward.
+ The Channel.Create.Group permission uses resource-specific consent. In the
+ future, Microsoft may require you or your customers to pay additional fees based
+ on the amount of data imported using Teamwork.Migrate.All and/or migration APIs.
+
+ HTTP request
+ POST /teams/{team-id}/channels
+ (Graph writes the path WITHOUT the /v1.0 prefix; the MCP page writes it WITH it.)
+
+ Request headers
+ Header | Value
+ Authorization | Bearer {token}. Required. Learn more about authentication and authorization.
+ Content-Type | application/json. Required.
+
+ Request body
+ In the request body, supply a JSON representation of channel object.
+ (Graph publishes NO per-property request table for this operation -- the body is
+ just a `channel`. The property table below is the resource's.)
+
+ Response
+ If successful, this method returns a 201 Created response code and a channel
+ object in the response body for a channel with a membershipType value of
+ standard or private. For a channel with a membershipType value of shared, this
+ method returns a 202 Accepted response code and a link to the teamsAsyncOperation.
+
+--- Documented examples (HTTP tab, verbatim) ---
+
+Example 1: Create a standard channel
+POST https://graph.microsoft.com/v1.0/teams/57fb72d0-d811-46f4-8947-305e6072eaa5/channels
+Content-type: application/json
+
+{
+  "displayName": "Architecture Discussion",
+  "description": "This channel is where we debate all future architecture plans",
+  "membershipType": "standard"
+}
+
+Response ("Note: The response object shown here might be shortened for readability."):
+HTTP/1.1 201 Created
+Content-type: application/json
+
+{
+  "id": "19:4b6bed8d24574f6a9e436813cb2617d8@thread.tacv2",
+  "displayName": "Architecture Discussion",
+  "description": "This channel is where we debate all future architecture plans"
+}
+
+Example 2: Create private channel on behalf of user
+ "The following example shows a request to create a private channel and add a
+ user as an team owner."
+{
+  "@odata.type": "#Microsoft.Graph.channel",
+  "membershipType": "private",
+  "displayName": "My First Private Channel",
+  "description": "This is my first private channels",
+  "members":
+     [
+        {
+           "@odata.type":"#microsoft.graph.aadUserConversationMember",
+           "user@odata.bind":"https://graph.microsoft.com/v1.0/users('62855810-484b-4823-9e01-60667f8b12ae')",
+           "roles":["owner"]
+        }
+     ]
+}
+ Note: To add a guest account to the channel, for the roles property, use the value guest.
+
+Response (201):
+{
+    "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#teams('57fb72d0-d811-46f4-8947-305e6072eaa5')/channels/$entity",
+    "id": "19:33b76eea88574bd1969dca37e2b7a819@thread.skype",
+    "displayName": "My First Private Channel",
+    "description": "This is my first private channels",
+    "isFavoriteByDefault": null,
+    "email": "",
+    "webUrl": "https://teams.microsoft.com/l/channel/19:33b76eea88574bd1969dca37e2b7a819@thread.skype/My%20First%20Private%20Channel?groupId=57fb72d0-d811-46f4-8947-305e6072eaa5&tenantId=0fddfdc5-f319-491f-a514-be1bc1bf9ddc",
+    "membershipType": "private"
+}
+
+Example 3: Create a channel with chat layout type
+ "The following example shows how to create a channel with the chat layout type
+ that provides a chat-like threading experience similar to group chats."
+{
+  "displayName": "Project Collaboration",
+  "description": "Discussion space for project team collaboration",
+  "membershipType": "standard",
+  "layoutType": "chat"
+}
+Response (201) -- the fullest documented success body:
+{
+  "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#teams('57fb72d0-d811-46f4-8947-305e6072eaa5')/channels/$entity",
+  "id": "19:4b6bed8d24574f6a9e436813cb2617d8@thread.tacv2",
+  "createdDateTime": "2024-12-08T12:30:45.123Z",
+  "displayName": "Project Collaboration",
+  "description": "Discussion space for project team collaboration",
+  "membershipType": "standard",
+  "layoutType": "chat",
+  "isFavoriteByDefault": false,
+  "email": "",
+  "webUrl": "https://teams.microsoft.com/l/channel/19%3A4b6bed8d24574f6a9e436813cb2617d8%40thread.tacv2/Project%20Collaboration?groupId=57fb72d0-d811-46f4-8947-305e6072eaa5&tenantId=0afeb5d5-a667-4716-8fc7-733024389e91",
+  "tenantId": "0afeb5d5-a667-4716-8fc7-733024389e91"
+}
+
+Example 4: Create a channel in migration mode
+ "The following example shows how to create a channel that is used for importing messages."
+POST .../channels
+{
+  "@microsoft.graph.channelCreationMode": "migration",
+  "displayName": "Import_150958_99z",
+  "description": "Import_150958_99z",
+  "createdDateTime": "2020-03-14T11:22:17.067Z"
+}
+Response:
+HTTP/1.1 201 Created
+Location: /teams('57fb72d0-d811-46f4-8947-305e6072eaa5')/channels('19:4b6bed8d24574f6a9e436813cb2617d8@thread.tacv2')
+
+{
+    "@odata.context": "...channels/$entity",
+    "id": "19:987c7a9fbe6447ccb3ea31bcded5c75c@thread.tacv2",
+    "createdDateTime": null,
+    "displayName": "Import_150958_99z",
+    "description": "Import_150958_99z",
+    "isFavoriteByDefault": null,
+    "email": null,
+    "webUrl": null,
+    "membershipType": null,
+    "moderationSettings": null
+}
+ (NOTE: `moderationSettings` appears in this response body but is NOT in the
+  channel resource property table -- see open questions.)
+
+Example 5: Create a private channel on behalf of a user using the user principal name
+ Same body as Example 2 but:
+ "user@odata.bind":"https://graph.microsoft.com/v1.0/users('jacob@contoso.com')"
+
+Example 6: Create a shared channel on behalf of a user
+{
+  "displayName": "My First Shared Channel",
+  "description": "This is my first shared channel",
+  "membershipType": "shared",
+  "members": [
+    {
+      "@odata.type": "#microsoft.graph.aadUserConversationMember",
+      "user@odata.bind": "https://graph.microsoft.com/v1.0/users('7640023f-fe43-573f-9ff4-84a9efe4acd6')",
+      "roles": [
+        "owner"
+      ]
+    }
+  ]
+}
+Response -- asynchronous, no body:
+HTTP/1.1 202 Accepted
+Content-Type: application/json
+Content-Location: /teams/7640023f-fe43-4cc7-9bd3-84a9efe4acd6/operations/359d75f6-2bb8-4785-ab2d-377bf3d573fa
+Content-Length: 0
+
+Example 7: Create a shared channel shared with host team
+ Same as Example 6 plus:
+  "sharedWithTeams":[
+    {
+      "id": "57fb72d0-d811-46f4-8947-305e6072eaa5"
+    }
+  ]
+Response: HTTP/1.1 202 Accepted (same async shape as Example 6)
+ *** EXTERNAL-DISCLOSURE MARKER: sharing a channel with another team widens who
+ can see its messages -- a data_shared event for the ledger. ***
+
+--- Request/response resource: channel ---
+Source: https://learn.microsoft.com/en-us/graph/api/resources/channel
+Retrieved 2026-08-19 by `curl -sL` (HTTP 200, 80822 bytes)
+
+Properties
+Property | Type | Description
+createdDateTime | dateTimeOffset | Read-only. Timestamp at which the channel was created.        [Output only -> readOnly]
+description | String | Optional textual description for the channel.
+displayName | String | Channel name as it will appear to the user in Microsoft Teams. The maximum length is 50 characters.
+email | String | The email address for sending messages to the channel. Read-only.               [Output only -> readOnly]
+id | String | The channel's unique identifier. Read-only.                                       [Output only -> readOnly]
+isArchived | Boolean | Indicates whether the channel is archived. Read-only.                     [Output only -> readOnly]
+isFavoriteByDefault | Boolean | Indicates whether the channel should be marked as recommended for all members of the team to show in their channel list. Note: All recommended channels automatically show in the channels list for education and frontline worker users. The property can only be set programmatically via the Create team method. The default value is false.
+layoutType | channelLayoutType | The layout type of the channel. It can be set during creation and updated later. The possible values are: post, chat, unknownFutureValue. The default value is post. Channels with the post layout use a traditional post-reply conversation format, and channels with the chat layout provide a chat-like threading experience similar to group chats.
+membershipType | channelMembershipType | The type of the channel. Can be set during creation and can't be changed. The possible values are: standard, private, unknownFutureValue, shared. The default value is standard. Use the Prefer: include-unknown-enum-members request header to get the following members in this evolvable enum: shared.
+migrationMode | migrationMode | Indicates whether a channel is in migration mode. This value is null for channels that never entered migration mode. The possible values are: inProgress, completed, unknownFutureValue.
+originalCreatedDateTime | dateTimeOffset | Timestamp of the original creation time for the channel. The value is null if the channel never entered migration mode.
+tenantId | string | The ID of the Microsoft Entra tenant.
+webUrl | String | A hyperlink that will go to the channel in Microsoft Teams. This is the URL that you get when you right-click a channel in Microsoft Teams and select Get link to channel. This URL should be treated as an opaque blob, and not parsed. Read-only.   [Output only -> readOnly]
+summary | channelSummary | Contains summary information about the channel, including number of owners, members, guests, and an indicator for members from other tenants. The summary property will only be returned if it is specified in the $select clause of the Get channel method.
+
+channelMembershipType values
+Member | Description
+standard | Channel inherits the list of members of the parent team.
+private | Channel can have members that are a subset of all the members on the parent team.
+unknownFutureValue | Evolvable enumeration sentinel value. Do not use.
+shared | Members can be directly added to the channel without adding them to the team.
+
+migrationMode values
+Member | Description
+inProgress | The channel or chat entered migration mode.
+completed | The channel or chat is out of migration mode.
+unknownFutureValue | Evolvable enumeration sentinel value. Don't use.
+
+channelLayoutType values
+Member | Description
+post | Traditional post-reply conversation format. Posts are displayed in a structured format with replies nested under the original post. Represents the default layout type.
+chat | Chat-like threading experience similar to group chats. Messages are displayed in a continuous flow with support for threaded conversations on specific topics.
+unknownFutureValue | Evolvable enumeration sentinel value. Don't use.
+
+Instance attributes
+ "Instance attributes are properties with special behaviors. These properties are
+ temporary and either a) define behavior the service should perform or b) provide
+ short-term property values, like a download URL for an item that expires."
+Property name | Type | Description
+@microsoft.graph.channelCreationMode | string | Indicates that the channel is in migration state and is currently being used for migration purposes. It accepts one value: migration.
+ Note: channelCreationMode is an enum that takes the value migration.
+ For a POST request example, see Request (create channel in migration state).
+
+Relationships
+Relationship | Type | Description
+allMembers | conversationMember collection | A collection of membership records associated with the channel, including both direct and indirect members of shared channels.
+enabledApps | teamsApp collection | A collection of enabled apps in the channel.
+filesFolder | driveItem | Metadata for the location where the channel's files are stored.
+members | conversationMember collection | A collection of membership records associated with the channel.
+messages | chatMessage collection | A collection of all the messages in the channel. A navigation property. Nullable.
+operations | teamsAsyncOperation collection | The async operations that ran or are running on this team.
+sharedWithTeams | sharedWithChannelTeamInfo collection | A collection of teams with which a channel is shared.
+tabs | teamsTab collection | A collection of all the tabs in the channel. A navigation property.
+
+JSON representation (note: omits tenantId and summary, which the property table lists):
+{
+  "createdDateTime": "String (timestamp)",
+  "description": "String",
+  "displayName": "String",
+  "email": "String",
+  "id": "String (identifier)",
+  "isArchived": "Boolean",
+  "isFavoriteByDefault": "Boolean",
+  "layoutType": "String",
+  "membershipType": "String",
+  "migrationMode": "String",
+  "originalCreatedDateTime": "String (timestamp)",
+  "webUrl": "String"
+}
+
+=========================================================================
+OPEN QUESTIONS (neither layer answers these)
+=========================================================================
+Q1. Which cause maps to 400 and which to 409? "Duplicates or invalid membership
+    cause a 400 or 409" does not say. (Graph elsewhere uses 409 for duplicate
+    displayName by convention, but that is convention, not documentation.)
+Q2. `members` is Optional on the MCP page yet the same description says private
+    and shared channels require it. Which wins at the MCP layer?
+Q3. Does the MCP tool expose `layoutType`, `isFavoriteByDefault`,
+    `@microsoft.graph.channelCreationMode` or `sharedWithTeams`? The MCP page
+    lists only description/membershipType/members as optional -- so these Graph
+    body properties appear to be unreachable through the tool. Not invented here.
+Q4. Shared-channel creation returns 202 + Content-Location in Graph, not a
+    channel body. What does the MCP tool return for membershipType=shared? The
+    MCP page publishes no output schema at all.
+Q5. `moderationSettings` appears in a documented Graph response (Example 4) but
+    is absent from the channel property table and the JSON representation.
+Q6. Does the MCP tool enforce Graph's 50-character displayName limit, the
+    200-member private-channel cap, or the single-owner-at-creation rule for
+    shared channels? Undocumented at the MCP layer.
+Q7. `unknownFutureValue` is in Graph's enum but not in the MCP description's
+    "(standard, private, shared)". Is it accepted? Unspecified.
+Q8. No error body shape is published at either layer.

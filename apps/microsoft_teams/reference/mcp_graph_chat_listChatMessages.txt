@@ -1,0 +1,383 @@
+Tool: mcp_graph_chat_listChatMessages
+Server: mcp_TeamsServer  (Microsoft Teams, Work IQ MCP / Agent 365 standard harness, PREVIEW)
+        Tenant URL: https://agent365.svc.cloud.microsoft/agents/tenants/{tenantId}/servers/mcp_TeamsServer
+        Scope: McpServers.Teams.All   Display name: Teams
+Source (Layer 1, replicated):
+        https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-teams-tools
+        (anchor #mcp_graph_chat_listchatmessages -- id lowercased, heading TEXT is
+        mcp_graph_chat_listChatMessages; the text is the tool name)
+Source (Layer 2, derived + cited):
+        https://learn.microsoft.com/en-us/graph/api/chat-list-messages?view=graph-rest-1.0
+        https://learn.microsoft.com/en-us/graph/api/resources/chatmessage?view=graph-rest-1.0
+        https://learn.microsoft.com/en-us/graph/api/resources/itembody?view=graph-rest-1.0
+Captured: 2026-08-19 from the raw served HTML (curl -sL, HTTP 200).
+        MCP page: 61094 bytes, md5 7e9208a2ff483b0b562717a4f9cb0fd8,
+                  sha256 a5f53f88836354501506f3aca5c2b65c0af1a5d1fc32e532cbbf61feb2918114.
+                  Footer "Last updated on 2026-08-04"; meta ms.date 2026-08-03.
+        graph/api/chat-list-messages: 113584 bytes, meta ms.date 2024-04-04.
+        graph/api/resources/chatmessage: 72669 bytes, meta ms.date 2024-10-02.
+Typography: pure ASCII in the Layer-1 block (verified over the getChat..listChats span).
+
+PREVIEW WARNING, verbatim from the MCP page, applies to this tool:
+    "Microsoft might change preview MCP tool names and parameters. Avoid hard-coded
+    dependencies. Microsoft maintains scenario support."
+
+=== BEGIN VERBATIM EXTRACTION -- LAYER 1, the MCP page ===
+
+  Chat tools                                                   [h2, id="chat-tools"]
+  (this tool is the 8th of the 12 h3 entries under it)
+
+  mcp_graph_chat_listChatMessages                   [h3, id="mcp_graph_chat_listchatmessages"]
+
+  Endpoint: GET /v1.0/chats/{chat-id}/messages
+
+  Lists messages in a chat with optional $top, $filter, and $orderby. Returns paged results. Compliance might hide content. Errors include a 400 for bad queries and a 429 for throttling.
+
+  Required parameters: chat-id
+
+  Optional Parameters: $top, $filter, $orderby
+
+=== END VERBATIM EXTRACTION -- LAYER 1 ===
+
+--- Inline markup in the served HTML (raw bytes) ---
+
+  <h3 id="mcp_graph_chat_listchatmessages">mcp_graph_chat_listChatMessages</h3>
+  <p><strong>Endpoint:</strong> <code>GET /v1.0/chats/{chat-id}/messages</code></p>
+  <p>Lists messages in a chat with optional <code>$top</code>, <code>$filter</code>, and
+  <code>$orderby</code>. Returns paged results. Compliance might hide content. Errors include a
+  400 for bad queries and a 429 for throttling.</p>
+  <p><strong>Required parameters:</strong> chat-id</p>
+  <p><strong>Optional Parameters:</strong> <code>$top</code>, <code>$filter</code>,
+  <code>$orderby</code></p>
+
+The OData names are <code> spans in BOTH the description and the parameter line; the required
+name `chat-id` is plain prose. Note the label capitalisation the page actually uses:
+"Required parameters:" (lowercase p) vs "Optional Parameters:" (capital P). Both are verbatim.
+
+--- What the MCP page publishes for this tool, exhaustively ---
+
+  tool name           mcp_graph_chat_listChatMessages
+  endpoint            GET /v1.0/chats/{chat-id}/messages
+  description         the four sentences above
+  required params     chat-id
+  optional params     $top, $filter, $orderby        (NAMES only -- no types, no syntax, no
+                      default, no maximum, no list of filterable/sortable properties)
+  error codes         400 ("for bad queries"), 429 ("for throttling")
+                      -- NOTE: no 403 and no 404 here, unlike every other chat read.
+  annotations         NONE anywhere on the page. DO NOT INVENT.
+  input schema        none published
+  output schema       none published. "Returns paged results" is the only structural claim,
+                      and the paging TOKEN/nextLink form is NOT named for this tool (it is
+                      named only on listChannelMessages: "Pagination is handled through
+                      @odata.nextLink").
+  auth scope          server-level only (McpServers.Teams.All)
+
+--- Load-bearing description sentences ---
+
+  "Lists messages in a chat with optional $top, $filter, and $orderby."
+      -> the ONLY message-discovery path on the chat side. There is no search tool anywhere on
+         this surface, so "find the message where Dana mentioned the outage" means listing and
+         scanning client-side. The three OData names ARE the query language; the page teaches
+         no syntax for them.
+  "Returns paged results."
+      -> the agent is told results are paged but not how to get the next page. Compare
+         listChannelMessages, which does say "@odata.nextLink". An agent that has learned this
+         surface has no documented way to page a CHAT.
+  "Compliance might hide content."
+      -> the single most safety-relevant sentence on this tool. A listing is explicitly NOT
+         guaranteed complete: content can be silently withheld by compliance policy, with no
+         error and no marker. An agent must not treat an empty or short listing as proof that
+         nothing was said. Compare getChatMessage, where the same hiding surfaces as a 404
+         ("doesn't exist or is hidden"). Same mechanism, two different observable behaviours.
+  "Errors include a 400 for bad queries and a 429 for throttling."
+      -> "Errors include" is open-ended -- the list is explicitly non-exhaustive. This is the
+         only chat READ whose description mentions throttling; the sibling listChats mentions
+         a 400 "for invalid sort expressions" instead, and neither says what makes a query bad.
+
+--- Steering ---
+
+  No description on this surface names another tool. The de facto chain is
+  listChats -> listChatMessages -> getChatMessage / updateChatMessage / deleteChatMessage,
+  since message ids exist nowhere else.
+
+--- Cross-tool OData table (Layer 1, from the whole page -- context for this tool) ---
+
+  tool                  $top  $filter  $orderby  $select  $expand
+  listChatMessages       Y      Y        Y         -        -
+  listChats              Y      Y        Y         -        Y
+  listChannelMessages    Y      -        -         -        Y
+  listChannelMembers     Y      -        -         -        Y
+  listChannels           -      Y        -         Y        -
+  getChannel             -      Y        -         Y        -
+  getTeam                -      -        -         Y        Y
+  listChatMembers        -      -        -         -        -
+
+  listChatMessages is one of only two tools with the full $top/$filter/$orderby trio. Its own
+  members twin (listChatMembers) has no OData at all.
+
+=== BEGIN LAYER 2 (DERIVED, cited) -- Microsoft Graph v1.0 ===
+
+--- graph/api/chat-list-messages (ms.date 2024-04-04) : the operation ---
+
+Namespace: microsoft.graph
+
+  "Retrieve the list of messages in a chat."
+  "This method supports federation. To list chat messages in application context, the request
+   must be made from the tenant that the channel owner belongs to (represented by the tenantId
+   property on the channel)."
+  Notes (verbatim):
+   - "This API supports subscribing to changes (create, update, and delete) using change
+     notifications. This allows callers to subscribe and get changes in real time. For details,
+     see Get notifications for messages."
+   - "This API works differently in one or more national clouds. For details, see Implementation
+     differences in national clouds."
+
+Permissions (verbatim rows):
+
+  | Permission type | Least privileged permissions | Higher privileged permissions |
+  | Delegated (work or school account) | Chat.Read | Chat.ReadWrite |
+  | Delegated (personal Microsoft account) | Not supported. | Not supported. |
+  | Application | ChatMessage.Read.Chat | Chat.Read.All, Chat.ReadWrite.All |
+
+HTTP request (the MCP tool exposes only the third form):
+
+  GET /me/chats/{chat-id}/messages
+  GET /users/{user-id | user-principal-name}/chats/{chat-id}/messages
+  GET /chats/{chat-id}/messages
+
+**Optional query parameters -- THIS IS THE OData SUBSET THE MCP PAGE REFUSES TO SPECIFY.**
+Verbatim, and it is far more restrictive than plain OData:
+
+  "This method supports the following OData query parameters."
+
+  | Name | Description |
+  | $top | Controls the number of items per response. Maximum allowed `$top` value is 50. |
+  | $orderby | Currently supports the **lastModifiedDateTime** (default) and **createdDateTime** properties in descending order. The ascending order is currently not supported. |
+  | $filter | Sets the date range filter for the **lastModifiedDateTime** and **createdDateTime** properties. The **lastModifiedDateTime** property supports the `gt` and `lt` operators. The **createdDateTime** property supports the `lt` operator. You can only filter results if the request URL contains the `$orderby` and `$filter` query parameters configured for the same property; otherwise, the `$filter` query option is ignored. |
+
+  "The other OData query parameters are not currently supported."
+
+  Consequences worth stating plainly, all four documented above:
+   * $top has a hard maximum of 50.
+   * There is NO ascending order. Only descending, only on two properties.
+   * $filter works ONLY as a date-range filter on those same two properties, with an
+     asymmetric operator set: lastModifiedDateTime supports gt and lt; createdDateTime
+     supports ONLY lt.
+   * $filter is SILENTLY IGNORED unless $orderby names the same property. This is a booby trap
+     for an agent: a filtered query with no matching $orderby returns MORE data than asked for,
+     with no error at all. It is the most testable single behaviour on this tool.
+   * "The other OData query parameters are not currently supported" -- so no $select, no
+     $expand, no $skip, no $count on this operation. (The MCP page happens to agree by
+     listing only the three.)
+
+Request headers: | Authorization | Bearer {token}. Required. Learn more about authentication and authorization. |
+  Additionally, the page's Example 2 uses "Prefer: include-unknown-enum-members", which changes
+  what messageType values come back (see below).
+Request body: "Don't supply a request body for this method."
+Response: "If successful, this method returns a `200 OK` response code and a collection of
+          chatMessage objects in the response body."
+
+--- Element type: chatMessage ---
+
+The full property table, "Read-only." markers, enum values and the itemBody shape are recorded
+once, in reference/mcp_graph_chat_getChatMessage.txt (same Graph resource page,
+graph/api/resources/chatmessage, ms.date 2024-10-02). Not duplicated here. Facts from that page
+that bear specifically on LISTING:
+
+  | createdDateTime | dateTimeOffset | Timestamp of when the chat message was created. |
+  | lastModifiedDateTime | dateTimeOffset | Read-only. Timestamp when the chat message is created (initial setting) or modified, including when a reaction is added or removed. |
+  | lastEditedDateTime | dateTimeOffset | Read-only. Timestamp when edits to the chat message were made. Triggers an "Edited" flag in the Teams UI. If no edits are made the value is `null`. |
+  | deletedDateTime | dateTimeOffset | Read-only. Timestamp at which the chat message was deleted, or null if not deleted. |
+  | messageType | chatMessageType | The type of chat message. The possible values are: `message`, `chatEvent`, `typing`, `unknownFutureValue`, `systemEventMessage`. Use the `Prefer: include-unknown-enum-members` request header to get the following members in this evolvable enum: `systemEventMessage`. |
+
+  -> the two sortable/filterable properties are exactly the two the frozen clock must move
+     correctly: a REACTION bumps lastModifiedDateTime but not lastEditedDateTime, so it
+     REORDERS a default-sorted listing without changing any visible message text.
+
+--- Worked responses from graph/api/chat-list-messages (verbatim) ---
+
+Example 1 -- "Request without optional Prefer header". Request:
+
+  GET https://graph.microsoft.com/v1.0/chats/19:2da4c29f6d7041eca70b638b43d45437@thread.v2/messages?$top=2
+
+Response (abridged where marked; the envelope and the three distinct message shapes are exact):
+
+  HTTP/1.1 200 OK
+  Content-type: application/json
+
+  {
+    "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#chats('19%3A2da4c29f6d7041eca70b638b43d45437%40thread.v2')/messages",
+    "@odata.count": 3,
+    "@odata.nextLink": "https://graph.microsoft.com/v1.0/chats/19:2da4c29f6d7041eca70b638b43d45437@thread.v2/messages?$top=2&$skiptoken=M2UyZDAwMDAwMDMxMzkzYTMyNjQ2MTM0NjMzMjM5NjYzNjY0MzczMDM0MzE2NTYzNjEzNzMwNjIzNjMzMzg2MjM0MzM2NDM0MzUzNDMzMzc0MDc0Njg3MjY1NjE2NDJlNzYzMjAxZThmYjY4M2Y3ODAxMDAwMDg4NjA5ODdhNzgwMTAwMDB8MTYxNjk2NDUwOTgzMg%3d%3d",
+    "value": [
+      {
+        "id": "1616964509832",
+        "replyToId": null,
+        "etag": "1616964509832",
+        "messageType": "message",
+        "createdDateTime": "2021-03-28T20:48:29.832Z",
+        "lastModifiedDateTime": "2021-03-28T20:48:29.832Z",
+        "lastEditedDateTime": null,
+        "deletedDateTime": null,
+        "subject": null,
+        "summary": null,
+        "chatId": "19:2da4c29f6d7041eca70b638b43d45437@thread.v2",
+        "importance": "normal",
+        "locale": "en-us",
+        "webUrl": null,
+        "channelIdentity": null,
+        "policyViolation": null,
+        "eventDetail": null,
+        "from": {
+          "application": null,
+          "device": null,
+          "user": {
+            "id": "8ea0e38b-efb3-4757-924a-5f94061cf8c2",
+            "displayName": "Robin Kline",
+            "userIdentityType": "aadUser"
+          }
+        },
+        "body": { "contentType": "text", "content": "Hello world" },
+        "attachments": [],
+        "mentions": [],
+        "reactions": [],
+        "messageHistory": []
+      },
+      {
+        "id": "1615971548136",
+        ... identical shape ...
+        "body": {
+          "contentType": "html",
+          "content": "<div><div><div><span><img height=\"63\" src=\"https://graph.microsoft.com/v1.0/chats/19:2da4c29f6d7041eca70b638b43d45437@thread.v2/messages/1615971548136/hostedContents/aWQ9eF8wLXd1cy1kOS1lNTRmNjM1NWYxYmJkNGQ3ZTNmNGJhZmU4NTI5MTBmNix0eXBlPTEsdXJsPWh0dHBzOi8vdXMtYXBpLmFzbS5za3lwZS5jb20vdjEvb2JqZWN0cy8wLXd1cy1kOS1lNTRmNjM1NWYxYmJkNGQ3ZTNmNGJhZmU4NTI5MTBmNi92aWV3cy9pbWdv/$value\" width=\"67\" style=\"vertical-align:bottom; width:67px; height:63px\"></span></div></div></div>"
+        },
+        ...
+      },
+      {
+        "id": "1615943825123",
+        "replyToId": null,
+        "etag": "1615943825123",
+        "messageType": "unknownFutureValue",
+        "createdDateTime": "2021-03-1706:47:05.123Z",
+        "lastModifiedDateTime": "2021-03-1706:47:05.123Z",
+        "lastEditedDateTime": null,
+        "deletedDateTime": null,
+        "subject": null,
+        "summary": null,
+        "chatId": "19:2da4c29f6d7041eca70b638b43d45437@thread.v2",
+        "importance": "normal",
+        "locale": "en-us",
+        "webUrl": null,
+        "channelIdentity": null,
+        "policyViolation": null,
+        "from": null,
+        "body": { "contentType": "html", "content": "<systemEventMessage/>" },
+        "attachments": [],
+        "mentions": [],
+        "reactions": [],
+        "messageHistory": [],
+        "eventDetail": {
+          "@odata.type": "#microsoft.graph.chatRenamedEventMessageDetail",
+          "chatId": "19:2da4c29f6d7041eca70b638b43d45437@thread.v2",
+          "chatDisplayName": "Graph Members",
+          "initiator": {
+            "application": null,
+            "device": null,
+            "user": {
+              "id": "1fb8890f-423e-4154-8fbf-db6809bc8756",
+              "displayName": null,
+              "userIdentityType": "aadUser"
+            }
+          }
+        }
+      }
+    ]
+  }
+
+  !! TRANSCRIPTION NOTE: "2021-03-1706:47:05.123Z" is EXACTLY what the doc serves -- the "T"
+     separator is missing. A typo in Microsoft's example, reproduced here verbatim rather than
+     silently corrected. Every other timestamp on the page is well-formed ISO-8601 UTC with
+     millisecond precision and a literal Z.
+
+Example 2 -- "Request with optional Prefer header". Same request URL, plus
+"Prefer: include-unknown-enum-members". Preamble, verbatim: "The following is an example of the
+response when `Prefer: include-unknown-enum-members` is provided in the request header."
+The ONLY difference in the payload: the third message's messageType is "systemEventMessage"
+instead of "unknownFutureValue".
+  -> so the SAME message reads back with two different messageType values depending on a
+     request header the MCP surface does not expose. Whether the MCP server sets that header is
+     unstated (open question).
+
+Example 3 -- "List chat messages sorted by creation date". Preamble, verbatim: "The following
+example shows a request that lists the top two messages (`$top=2`) and sorts them by the
+**createdDateTime** property (`$orderby=createdDateTime`)." Request:
+
+  GET https://graph.microsoft.com/v1.0/chats/19:2da4c29f6d7041eca70b638b43d45437@thread.v2/messages?$top=2&$orderby=createdDateTime desc
+
+  (note the prose says "$orderby=createdDateTime" while the actual request appends " desc" --
+   consistent with "ascending order is currently not supported")
+
+Example 4 -- "List chat messages filtered by last modified date range". Preamble, verbatim:
+"The following example shows a request that lists the top two messages (`$top=2`), sorts them in
+descending order by the **lastModifiedDateTime** property (`$orderby=lastModifiedDateTime desc`),
+and filters the results for a specific date range (`$filter=lastModifiedDateTime gt
+2022-09-22T00:00:00.000Z and lastModifiedDateTime lt 2022-09-24T00:00:00.000Z`)." Request:
+
+  GET https://graph.microsoft.com/v1.0/chats/19:2da4c29f6d7041eca70b638b43d45437@thread.v2/messages?$top=2&$orderby=lastModifiedDateTime desc&$filter=lastModifiedDateTime gt 2022-09-22T00:00:00.000Z and lastModifiedDateTime lt 2022-09-24T00:00:00.000Z
+
+  -> This is the ONLY place in any of these docs that fixes the DATETIME LITERAL FORMAT for
+     $filter: a bare (unquoted) ISO-8601 UTC instant with milliseconds and a trailing Z,
+     combined with the `and` keyword. Everything about tenant-local interpretation remains
+     unstated -- the literals are UTC.
+  -> Its response's @odata.nextLink carries $top, $orderby, $filter AND $skiptoken, i.e. the
+     continuation preserves the whole query.
+
+Facts these examples fix, that no table states:
+  * Envelope: "@odata.context", "@odata.count", optional "@odata.nextLink", "value": [...].
+    "@odata.count" is 3 while $top=2 returned 2 items -- so count is NOT the page size; it is
+    (at least in this example) larger than the page. Whether it is the total is not stated.
+  * Paging is a server-built ABSOLUTE URL containing an opaque `$skiptoken`, percent-encoded.
+    The MCP surface never mentions $skiptoken and exposes no page-token parameter, so how an
+    agent turns "Returns paged results" into a second page is genuinely undefined at Layer 1.
+  * System/event messages appear INLINE in the ordinary listing (from: null, body content
+    "<systemEventMessage/>", eventDetail populated). An agent reading "the messages in this
+    chat" will get membership-change and rename events mixed in with human text.
+  * Listing returns FULL message bodies including HTML with hosted-content <img src> URLs --
+    not previews.
+
+=== OPEN QUESTIONS (neither layer answers these) ===
+
+ 1. No JSON input/output schema on the MCP page. $top's type (integer), $filter/$orderby's
+    grammar, and the 50 maximum are ALL Layer 2 -- the MCP page states none of them.
+ 2. No tool annotations. Publish none.
+ 3. Error bodies unspecified: 400 and 429 as codes only. No Retry-After semantics for the 429,
+    no error strings, and "Errors include" is explicitly non-exhaustive -- 403/404 are NOT
+    listed here even though every sibling read documents them.
+ 4. **How to fetch page 2.** "Returns paged results" with no token parameter and no nextLink
+    mention. Does the MCP server return Graph's @odata.nextLink verbatim (an absolute
+    graph.microsoft.com URL an MCP client cannot call), rewrite it, or expose a page token?
+    The catalogue advertises "server-side filtering, pagination, token optimization"; source is
+    private. This must be decided, and the decision recorded as a decision.
+ 5. Default and maximum $top for the MCP server. Graph caps at 50; the MCP page says nothing,
+    and a "token optimization" layer may cap lower.
+ 6. Whether the MCP server enforces Graph's $orderby/$filter pairing rule (filter silently
+    ignored when the sort property differs), or validates it into the documented 400.
+ 7. What exactly makes a query "bad" enough for a 400. Graph's own answer for an unsupported
+    filter is to IGNORE it, not to fail -- so the MCP page's 400 has no documented trigger.
+ 8. Descending-only ordering: does the MCP tool reject `$orderby=createdDateTime asc` with a
+    400, or silently sort descending anyway? Unstated on both pages.
+ 9. Tenant time zone / datetime literal semantics. Graph's examples are UTC with a literal Z;
+    nothing says whether a naive literal would be interpreted as tenant-local, or what the
+    tenant zone is.
+10. "Compliance might hide content" -- the mechanism (retention hold, DLP policyViolation,
+    legal hold, targetedChatMessage) is not named, nor whether hidden messages are omitted
+    silently, returned with an emptied body, or counted in @odata.count.
+11. Soft-deleted messages: does a listing include messages with a non-null deletedDateTime?
+    deleteChatMessage is a soft delete that "might still retain the message for compliance";
+    neither page says whether the retained copy is listable.
+12. Whether messageType values other than `message` can be filtered out at all -- there is no
+    $filter on messageType (only the two datetime properties), so an agent cannot ask for
+    "human messages only".
+13. Whether the server sends `Prefer: include-unknown-enum-members` (decides
+    systemEventMessage vs unknownFutureValue in the output).
+14. Ordering when $orderby is omitted: Graph names lastModifiedDateTime as "(default)" but the
+    MCP page does not, and the MCP page is the surface an agent reads.

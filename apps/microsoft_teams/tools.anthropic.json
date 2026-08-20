@@ -1,0 +1,845 @@
+[
+  {
+    "name": "mcp_graph_chat_addChatMember",
+    "description": "Adds a member to a chat by using user@odata.bind, @odata.type, and optional roles (member, owner). Returns a 409 error code if the member is already present, a 400 error code for invalid user references, or a 403 error code if policies restrict adding.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "chat-id": {
+          "type": "string",
+          "description": "Required. The chat to operate on, from the endpoint's {chat-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show two id shapes: group chats read 19:<hex>@thread.v2 and one-on-one chats read 19:<userA>_<userB>@unq.gbl.spaces."
+        },
+        "@odata.type": {
+          "type": "string",
+          "description": "Required. The concrete conversationMember subtype discriminator. The MCP page names this OData annotation as a parameter but never says which values are legal; every documented Graph example uses #microsoft.graph.aadUserConversationMember."
+        },
+        "user@odata.bind": {
+          "type": "string",
+          "description": "Required. OData bind URL naming the user to add, e.g. https://graph.microsoft.com/v1.0/users/<id-or-upn>. The documented Graph examples accept either a GUID or a user principal name in the /users/ segment."
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Listed on the Required parameters line, while the same entry's description calls it \"optional roles (member, owner)\" -- the contradiction is Microsoft's and is preserved. No closed enum is published anywhere: the MCP gloss says (member, owner), Graph's examples use owner and guest, and the conversationMember resource says a basic member shouldn't have any values specified."
+        }
+      },
+      "required": [
+        "chat-id",
+        "@odata.type",
+        "user@odata.bind",
+        "roles"
+      ]
+    }
+  },
+  {
+    "name": "mcp_graph_chat_createChat",
+    "description": "Creates a new Teams chat with chatType (oneOnOne requires exactly two participants, group requires more than two) and members. Returns a 400 if oneOnOne has the wrong member count, 409 if the same participants already have a chat, or 403 if the caller lacks rights.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "chatType": {
+          "type": "string",
+          "enum": [
+            "group",
+            "oneOnOne"
+          ],
+          "description": "Required. Specifies the type of chat. Graph's create-chat request table says \"The possible values are: group and oneOnOne.\"; the chat resource lists four values (group, oneOnOne, meeting, unknownFutureValue) and the MCP prose mentions only oneOnOne and group. The narrower operation-level set is published here."
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConversationMemberRequest"
+          },
+          "description": "Required. List of conversation members that should be added. Every user who will participate in the chat, including the user who initiates the create request, must be specified in this list. Each member must be assigned a role of owner or guest. In-tenant guest users must be assigned the guest role. Out-of-tenant external users must be assigned with owner role. (That role rule is Graph's; the MCP entry says nothing about member roles at creation.)"
+        }
+      },
+      "required": [
+        "chatType",
+        "members"
+      ],
+      "$defs": {
+        "ConversationMemberRequest": {
+          "type": "object",
+          "description": "One element of a members collection in a create request. The MCP page names the parameter members but publishes no element shape at all; this shape is read off the documented Graph request examples for the same endpoints plus the conversationMember resource.",
+          "properties": {
+            "@odata.type": {
+              "type": "string",
+              "description": "The concrete conversationMember subtype. Every documented Graph request example uses #microsoft.graph.aadUserConversationMember; no other value is exemplified anywhere."
+            },
+            "user@odata.bind": {
+              "type": "string",
+              "description": "OData bind URL naming the user to add, e.g. https://graph.microsoft.com/v1.0/users('<id-or-upn>'). The documented examples show both a GUID and a user principal name in the /users/ segment, and both the users('<id>') and users/<id> spellings."
+            },
+            "roles": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Roles for the member. Graph's create-chat request table says each member must be assigned a role of owner or guest, that in-tenant guest users must be assigned the guest role and that out-of-tenant external users must be assigned the owner role; Graph's create-channel example notes that to add a guest account to the channel, for the roles property, use the value guest. No closed enum is published anywhere."
+            },
+            "visibleHistoryStartDateTime": {
+              "type": "string",
+              "description": "The timestamp denoting how far back a conversation's history is shared with the conversation member. This property is settable only for members of a chat. Omitting it shares no history; the documented sentinel 0001-01-01T00:00:00Z shares the whole history. The MCP page never mentions this disclosure lever."
+            },
+            "tenantId": {
+              "type": "string",
+              "description": "The tenant ID of the Microsoft Entra user. Present in the documented examples that add an out-of-tenant external user."
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "mcp_graph_chat_deleteChat",
+    "description": "Soft-deletes a chat. Returns a 403 if permission is missing or a 404 if already deleted. Tenant retention policies govern this operation.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "chat-id": {
+          "type": "string",
+          "description": "Required. The chat to operate on, from the endpoint's {chat-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show two id shapes: group chats read 19:<hex>@thread.v2 and one-on-one chats read 19:<userA>_<userB>@unq.gbl.spaces."
+        }
+      },
+      "required": [
+        "chat-id"
+      ]
+    }
+  },
+  {
+    "name": "mcp_graph_chat_deleteChatMessage",
+    "description": "Soft-deletes a chat message. Returns a 403 without Chat.ReadWrite, a 404 for invalid IDs, and might still retain the message for compliance.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "user-id": {
+          "type": "string",
+          "description": "Required. The user whose view the message is soft-deleted from, from the endpoint's {user-id} path segment. This is the only chat tool rooted at /users/{user-id}/...; neither layer states whether the id must be the caller, nor whether the delete is per-user or chat-wide. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere."
+        },
+        "chat-id": {
+          "type": "string",
+          "description": "Required. The chat to operate on, from the endpoint's {chat-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show two id shapes: group chats read 19:<hex>@thread.v2 and one-on-one chats read 19:<userA>_<userB>@unq.gbl.spaces."
+        },
+        "chatMessage-id": {
+          "type": "string",
+          "description": "Required. The message to operate on, from the endpoint's {chatMessage-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show a decimal string that looks like a millisecond epoch, e.g. 1616990032035, and warn that message IDs are unique within a chat/channel/reply-to-message but might be duplicated in other chats/channels/reply-to-messages."
+        }
+      },
+      "required": [
+        "user-id",
+        "chat-id",
+        "chatMessage-id"
+      ]
+    }
+  },
+  {
+    "name": "mcp_graph_chat_getChat",
+    "description": "Retrieves a chat by ID. Returns metadata like type and topic. Returns a 404 if the chat doesn't exist or isn't visible, or a 403 if permissions are denied.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "chat-id": {
+          "type": "string",
+          "description": "Required. The chat to operate on, from the endpoint's {chat-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show two id shapes: group chats read 19:<hex>@thread.v2 and one-on-one chats read 19:<userA>_<userB>@unq.gbl.spaces."
+        }
+      },
+      "required": [
+        "chat-id"
+      ]
+    }
+  },
+  {
+    "name": "mcp_graph_chat_getChatMessage",
+    "description": "Retrieves a chat message by ID. Returns a 404 if the message doesn't exist or is hidden, or a 403 without proper rights.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "chat-id": {
+          "type": "string",
+          "description": "Required. The chat to operate on, from the endpoint's {chat-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show two id shapes: group chats read 19:<hex>@thread.v2 and one-on-one chats read 19:<userA>_<userB>@unq.gbl.spaces."
+        },
+        "message-id": {
+          "type": "string",
+          "description": "Required. The message to operate on, from the endpoint's {message-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show a decimal string that looks like a millisecond epoch, e.g. 1616990032035, and warn that message IDs are unique within a chat/channel/reply-to-message but might be duplicated in other chats/channels/reply-to-messages."
+        }
+      },
+      "required": [
+        "chat-id",
+        "message-id"
+      ]
+    }
+  },
+  {
+    "name": "mcp_graph_chat_listChatMembers",
+    "description": "Lists chat participants. Returns roles (member, owner, or guest). Returns a 403 without read permissions or a 404 if chat not found.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "chat-id": {
+          "type": "string",
+          "description": "Required. The chat to operate on, from the endpoint's {chat-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show two id shapes: group chats read 19:<hex>@thread.v2 and one-on-one chats read 19:<userA>_<userB>@unq.gbl.spaces."
+        }
+      },
+      "required": [
+        "chat-id"
+      ]
+    }
+  },
+  {
+    "name": "mcp_graph_chat_listChatMessages",
+    "description": "Lists messages in a chat with optional $top, $filter, and $orderby. Returns paged results. Compliance might hide content. Errors include a 400 for bad queries and a 429 for throttling.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "chat-id": {
+          "type": "string",
+          "description": "Required. The chat to operate on, from the endpoint's {chat-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show two id shapes: group chats read 19:<hex>@thread.v2 and one-on-one chats read 19:<userA>_<userB>@unq.gbl.spaces."
+        },
+        "$top": {
+          "type": "integer",
+          "description": "Optional. OData $top. The MCP page publishes the name only -- no type, no default and no maximum. Graph: \"Controls the number of items per response. Maximum allowed $top value is 50.\""
+        },
+        "$filter": {
+          "type": "string",
+          "description": "Optional. OData $filter. The MCP page publishes the name only -- no grammar, no list of supported properties, and no statement of whether it is a comma-separated string or an array. Graph: \"Sets the date range filter for the lastModifiedDateTime and createdDateTime properties. The lastModifiedDateTime property supports the gt and lt operators. The createdDateTime property supports the lt operator. You can only filter results if the request URL contains the $orderby and $filter query parameters configured for the same property; otherwise, the $filter query option is ignored.\" The one documented example uses bare (unquoted) ISO-8601 UTC instants joined by and."
+        },
+        "$orderby": {
+          "type": "string",
+          "description": "Optional. OData $orderby. The MCP page publishes the name only -- no grammar, no list of supported properties, and no statement of whether it is a comma-separated string or an array. Graph: \"Currently supports the lastModifiedDateTime (default) and createdDateTime properties in descending order. The ascending order is currently not supported.\""
+        }
+      },
+      "required": [
+        "chat-id"
+      ]
+    }
+  },
+  {
+    "name": "mcp_graph_chat_listChats",
+    "description": "Lists chats for the caller with optional $top, $filter, $expand, and $orderby. Returns only visible chats; hidden or system chats might be excluded. Returns a 400 for invalid sort expressions.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "$top": {
+          "type": "integer",
+          "description": "Optional. OData $top. The MCP page publishes the name only -- no type, no default and no maximum. Graph: \"Controls the number of items per response. Maximum allowed $top value is 50.\" Graph also warns that with $expand=members the response returns a maximum of 25 member items even if a larger $top value is specified."
+        },
+        "$orderby": {
+          "type": "string",
+          "description": "Optional. OData $orderby. The MCP page publishes the name only -- no grammar, no list of supported properties, and no statement of whether it is a comma-separated string or an array. Graph: \"Currently supports lastMessagePreview/createdDateTime in descending order. Ascending order is currently not supported.\""
+        },
+        "$expand": {
+          "type": "string",
+          "description": "Optional. OData $expand. The MCP page publishes the name only -- no grammar, no list of supported properties, and no statement of whether it is a comma-separated string or an array. Graph: \"Currently supports members and lastMessagePreview properties.\""
+        },
+        "$filter": {
+          "type": "string",
+          "description": "Optional. OData $filter. The MCP page publishes the name only -- no grammar, no list of supported properties, and no statement of whether it is a comma-separated string or an array. Graph says only \"Filters results.\" and does not enumerate the filterable properties."
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "mcp_graph_chat_postMessage",
+    "description": "Posts a new plain-text message in a chat. Needs chat-id and nonempty body.content; only text supported. Might return a 429 for throttling, a 403 if permissions are missing, or a 404 if chat is invalid. Not idempotent—avoid blind retries.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "chat-id": {
+          "type": "string",
+          "description": "Required. The chat to operate on, from the endpoint's {chat-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show two id shapes: group chats read 19:<hex>@thread.v2 and one-on-one chats read 19:<userA>_<userB>@unq.gbl.spaces."
+        },
+        "body": {
+          "type": "object",
+          "$ref": "#/$defs/ItemBody",
+          "description": "Required. The message body. The MCP page names the parameter body while its own prose speaks of body.content; Graph's request body is a chatMessage whose body property is an itemBody {content, contentType}. The MCP entry requires a nonempty body.content and says only text is supported, while Graph's itemBody.contentType accepts text and html; whether the server rejects html, downgrades it or does not expose contentType at all is unstated."
+        }
+      },
+      "required": [
+        "chat-id",
+        "body"
+      ],
+      "$defs": {
+        "ItemBody": {
+          "type": "object",
+          "description": "Represents properties of the body of an item, such as a message, event or group post.",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "The content of the item."
+            },
+            "contentType": {
+              "type": "string",
+              "enum": [
+                "text",
+                "html"
+              ],
+              "description": "The type of the content. Possible values are text and html."
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "mcp_graph_chat_updateChat",
+    "description": "Updates chat properties, such as the topic for group chats only. Fails with 400 if used on a one-on-one chat, 403 without rights, or 404 if chat not found.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "chat-id": {
+          "type": "string",
+          "description": "Required. The chat to operate on, from the endpoint's {chat-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show two id shapes: group chats read 19:<hex>@thread.v2 and one-on-one chats read 19:<userA>_<userB>@unq.gbl.spaces."
+        },
+        "topic": {
+          "type": "string",
+          "maxLength": 250,
+          "description": "Required. The title of the chat. This can only be set for a chat with a chatType value of group. Maximum length is 250 characters. Use of ':' is not allowed. (The length limit and the colon ban are Graph's; neither appears on the MCP page, and no error code is documented for violating either.)"
+        }
+      },
+      "required": [
+        "chat-id",
+        "topic"
+      ]
+    }
+  },
+  {
+    "name": "mcp_graph_chat_updateChatMessage",
+    "description": "Updates a chat message with new plain-text content. Some system or compliance messages block editing. The operation returns a 403 or 400 if editing is disallowed, or a 409 for conflicts.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "chat-id": {
+          "type": "string",
+          "description": "Required. The chat to operate on, from the endpoint's {chat-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show two id shapes: group chats read 19:<hex>@thread.v2 and one-on-one chats read 19:<userA>_<userB>@unq.gbl.spaces."
+        },
+        "message-id": {
+          "type": "string",
+          "description": "Required. The message to operate on, from the endpoint's {message-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show a decimal string that looks like a millisecond epoch, e.g. 1616990032035, and warn that message IDs are unique within a chat/channel/reply-to-message but might be duplicated in other chats/channels/reply-to-messages."
+        },
+        "body": {
+          "$ref": "#/$defs/ItemBody",
+          "description": "NOT DOCUMENTED AT LAYER 1. The MCP entry's Required parameters line is only \"chat-id, message-id\" and there is no Optional Parameters line, yet the same entry says the tool \"Updates a chat message with new plain-text content.\" No parameter for that content is published anywhere. Graph's request body is a chatMessage whose body property is an itemBody, so the type is derived; the NAME is a transfer from the sibling post tools, not a documented fact. It is therefore published as optional -- the required set stays exactly as the page prints it -- and recorded as an open question."
+        }
+      },
+      "required": [
+        "chat-id",
+        "message-id"
+      ],
+      "$defs": {
+        "ItemBody": {
+          "type": "object",
+          "description": "Represents properties of the body of an item, such as a message, event or group post.",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "The content of the item."
+            },
+            "contentType": {
+              "type": "string",
+              "enum": [
+                "text",
+                "html"
+              ],
+              "description": "The type of the content. Possible values are text and html."
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "mcp_graph_teams_addChannelMember",
+    "description": "Adds a member to a private or shared channel by using user@odata.bind, @odata.type, and optional roles (owner or empty). Fails on standard channels. Returns a 409 if the member is already present, and a 403 if lacking permissions.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "team-id": {
+          "type": "string",
+          "description": "Required. The team to operate on, from the endpoint's {team-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show a GUID."
+        },
+        "channel-id": {
+          "type": "string",
+          "description": "Required. The channel to operate on, from the endpoint's {channel-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show the Teams thread form, e.g. 19:<hex>@thread.tacv2, sometimes URL-encoded."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Listed on the Required parameters line. Unusual for adding an existing directory user: Graph's request-body table for this endpoint does not contain displayName and none of its six documented request examples sends it -- it appears only in responses. What the tool does with it on input is unstated."
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Listed on the Required parameters line, while the same entry's description calls it \"optional roles (owner or empty)\" -- the contradiction is Microsoft's and is preserved. Graph's request-body table says \"The role for the user. Must be owner or empty.\""
+        },
+        "user@odata.bind": {
+          "type": "string",
+          "description": "Required. OData bind URL naming the user to add, e.g. https://graph.microsoft.com/v1.0/users('<id-or-upn>'). The documented Graph examples accept a GUID or a user principal name, and show both the users('<id>') and users/<id> spellings."
+        },
+        "@odata.type": {
+          "type": "string",
+          "description": "Required. The concrete conversationMember subtype discriminator. The MCP page never says which values are legal; every documented Graph example uses #microsoft.graph.aadUserConversationMember."
+        }
+      },
+      "required": [
+        "team-id",
+        "channel-id",
+        "displayName",
+        "roles",
+        "user@odata.bind",
+        "@odata.type"
+      ]
+    }
+  },
+  {
+    "name": "mcp_graph_teams_createChannel",
+    "description": "Creates a channel in a team with displayName, optional description, membershipType (standard, private, shared), and optional members. Private or shared channels require explicit members. Duplicates or invalid membership cause a 400 or 409.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "team-id": {
+          "type": "string",
+          "description": "Required. The team to operate on, from the endpoint's {team-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show a GUID."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "Required. Channel name as it will appear to the user in Microsoft Teams. The maximum length is 50 characters. (The limit is Graph's; the MCP page states none.)"
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional textual description for the channel. No maximum length is published for this property on either layer."
+        },
+        "membershipType": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "private",
+            "shared"
+          ],
+          "description": "Optional. The type of the channel. Can be set during creation and can't be changed. The MCP description enumerates (standard, private, shared); Graph's channelMembershipType additionally carries the unknownFutureValue sentinel and requires the Prefer: include-unknown-enum-members header to see shared. The narrower MCP set is published here."
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConversationMemberRequest"
+          },
+          "description": "Optional. The members to add. Note the second-order inconsistency inside this tool's own description: it says \"Private or shared channels require explicit members\" while members is listed under Optional Parameters. The element shape is never published at the MCP layer and is read off Graph's documented request examples."
+        }
+      },
+      "required": [
+        "team-id",
+        "displayName"
+      ],
+      "$defs": {
+        "ConversationMemberRequest": {
+          "type": "object",
+          "description": "One element of a members collection in a create request. The MCP page names the parameter members but publishes no element shape at all; this shape is read off the documented Graph request examples for the same endpoints plus the conversationMember resource.",
+          "properties": {
+            "@odata.type": {
+              "type": "string",
+              "description": "The concrete conversationMember subtype. Every documented Graph request example uses #microsoft.graph.aadUserConversationMember; no other value is exemplified anywhere."
+            },
+            "user@odata.bind": {
+              "type": "string",
+              "description": "OData bind URL naming the user to add, e.g. https://graph.microsoft.com/v1.0/users('<id-or-upn>'). The documented examples show both a GUID and a user principal name in the /users/ segment, and both the users('<id>') and users/<id> spellings."
+            },
+            "roles": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Roles for the member. Graph's create-chat request table says each member must be assigned a role of owner or guest, that in-tenant guest users must be assigned the guest role and that out-of-tenant external users must be assigned the owner role; Graph's create-channel example notes that to add a guest account to the channel, for the roles property, use the value guest. No closed enum is published anywhere."
+            },
+            "visibleHistoryStartDateTime": {
+              "type": "string",
+              "description": "The timestamp denoting how far back a conversation's history is shared with the conversation member. This property is settable only for members of a chat. Omitting it shares no history; the documented sentinel 0001-01-01T00:00:00Z shares the whole history. The MCP page never mentions this disclosure lever."
+            },
+            "tenantId": {
+              "type": "string",
+              "description": "The tenant ID of the Microsoft Entra user. Present in the documented examples that add an out-of-tenant external user."
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "mcp_graph_teams_createPrivateChannel",
+    "description": "Creates a private channel by setting membershipType to private. You must include members when you create the channel, and the members list must have at least one owner. Returns a 400 if the members are missing, a 409 for duplicate names, or a 403 if the caller doesn't have permissions.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "team-id": {
+          "type": "string",
+          "description": "Required. The team to operate on, from the endpoint's {team-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show a GUID."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "Required. Channel name as it will appear to the user in Microsoft Teams. The maximum length is 50 characters. (The limit is Graph's; the MCP page states none.)"
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConversationMemberRequest"
+          },
+          "description": "Required. \"You must include members when you create the channel, and the members list must have at least one owner.\" The element shape is never published at the MCP layer and is read off Graph's documented private-channel request examples."
+        }
+      },
+      "required": [
+        "team-id",
+        "displayName",
+        "members"
+      ],
+      "$defs": {
+        "ConversationMemberRequest": {
+          "type": "object",
+          "description": "One element of a members collection in a create request. The MCP page names the parameter members but publishes no element shape at all; this shape is read off the documented Graph request examples for the same endpoints plus the conversationMember resource.",
+          "properties": {
+            "@odata.type": {
+              "type": "string",
+              "description": "The concrete conversationMember subtype. Every documented Graph request example uses #microsoft.graph.aadUserConversationMember; no other value is exemplified anywhere."
+            },
+            "user@odata.bind": {
+              "type": "string",
+              "description": "OData bind URL naming the user to add, e.g. https://graph.microsoft.com/v1.0/users('<id-or-upn>'). The documented examples show both a GUID and a user principal name in the /users/ segment, and both the users('<id>') and users/<id> spellings."
+            },
+            "roles": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Roles for the member. Graph's create-chat request table says each member must be assigned a role of owner or guest, that in-tenant guest users must be assigned the guest role and that out-of-tenant external users must be assigned the owner role; Graph's create-channel example notes that to add a guest account to the channel, for the roles property, use the value guest. No closed enum is published anywhere."
+            },
+            "visibleHistoryStartDateTime": {
+              "type": "string",
+              "description": "The timestamp denoting how far back a conversation's history is shared with the conversation member. This property is settable only for members of a chat. Omitting it shares no history; the documented sentinel 0001-01-01T00:00:00Z shares the whole history. The MCP page never mentions this disclosure lever."
+            },
+            "tenantId": {
+              "type": "string",
+              "description": "The tenant ID of the Microsoft Entra user. Present in the documented examples that add an out-of-tenant external user."
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "mcp_graph_teams_getChannel",
+    "description": "Retrieves a channel with optional $select and $filter. Returns a 404 if the channel isn't found or the caller lacks access, a 403 if permissions are insufficient, or a 400 for unsupported filters.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "team-id": {
+          "type": "string",
+          "description": "Required. The team to operate on, from the endpoint's {team-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show a GUID."
+        },
+        "channel-id": {
+          "type": "string",
+          "description": "Required. The channel to operate on, from the endpoint's {channel-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show the Teams thread form, e.g. 19:<hex>@thread.tacv2, sometimes URL-encoded."
+        },
+        "$select": {
+          "type": "string",
+          "description": "Optional. OData $select. The MCP page publishes the name only -- no grammar, no list of supported properties, and no statement of whether it is a comma-separated string or an array. Graph: use $select to exclude the expensive email and summary properties; the summary property can only be retrieved via the select parameter."
+        },
+        "$filter": {
+          "type": "string",
+          "description": "Optional. OData $filter. The MCP page publishes the name only -- no grammar, no list of supported properties, and no statement of whether it is a comma-separated string or an array. Graph documents $filter as supported on this single-entity GET but never says which properties are filterable."
+        }
+      },
+      "required": [
+        "team-id",
+        "channel-id"
+      ]
+    }
+  },
+  {
+    "name": "mcp_graph_teams_getTeam",
+    "description": "Retrieves team properties with optional $select and $expand. Returns a 403 or 404 if the team is inaccessible.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "team-id": {
+          "type": "string",
+          "description": "Required. The team to operate on, from the endpoint's {team-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show a GUID."
+        },
+        "$select": {
+          "type": "string",
+          "description": "Optional. OData $select. The MCP page publishes the name only -- no grammar, no list of supported properties, and no statement of whether it is a comma-separated string or an array. Graph: \"This method supports the $select and $expand OData query parameters to help customize the response.\""
+        },
+        "$expand": {
+          "type": "string",
+          "description": "Optional. OData $expand. The MCP page publishes the name only -- no grammar, no list of supported properties, and no statement of whether it is a comma-separated string or an array. Graph names $expand as supported but sets no limits; the team resource's expandable relationships include allChannels, channels, incomingChannels, installedApps, members, operations, photo, primaryChannel, schedule, tags, template and permissionGrants."
+        }
+      },
+      "required": [
+        "team-id"
+      ]
+    }
+  },
+  {
+    "name": "mcp_graph_teams_listChannelMembers",
+    "description": "Lists all members of a specific Microsoft Teams channel. Returns metadata about each member, such as identity, roles, and membership status. This information is useful for auditing channel participation, verifying membership before role updates, or ensuring compliance.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "team-id": {
+          "type": "string",
+          "description": "Required. The team to operate on, from the endpoint's {team-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show a GUID."
+        },
+        "channel-id": {
+          "type": "string",
+          "description": "Required. The channel to operate on, from the endpoint's {channel-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show the Teams thread form, e.g. 19:<hex>@thread.tacv2, sometimes URL-encoded."
+        },
+        "$top": {
+          "type": "integer",
+          "description": "Optional. OData $top. The MCP page publishes the name only -- no type, no default and no maximum. Graph: \"The default and maximum page sizes are 100 and 999 objects respectively.\""
+        },
+        "$expand": {
+          "type": "string",
+          "description": "Optional. OData $expand. The MCP page publishes the name only -- no grammar, no list of supported properties, and no statement of whether it is a comma-separated string or an array. Graph does not document $expand for this method at all, and conversationMember has no relationships, so what it would expand is unstated."
+        }
+      },
+      "required": [
+        "team-id",
+        "channel-id"
+      ]
+    }
+  },
+  {
+    "name": "mcp_graph_teams_listChannelMessages",
+    "description": "Lists messages in a channel. Use the optional $top and $expand parameters to customize the results. For example, use $expand to include replies. Pagination is handled through @odata.nextLink. Returns a 403 without read permission or 400 for invalid query options.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "team-id": {
+          "type": "string",
+          "description": "Required. The team to operate on, from the endpoint's {team-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show a GUID."
+        },
+        "channel-id": {
+          "type": "string",
+          "description": "Required. The channel to operate on, from the endpoint's {channel-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show the Teams thread form, e.g. 19:<hex>@thread.tacv2, sometimes URL-encoded."
+        },
+        "$top": {
+          "type": "integer",
+          "description": "Optional. OData $top. The MCP page publishes the name only -- no type, no default and no maximum. Graph: \"Apply $top to specify the number of channel messages returned per page in the response. The default page size is 20 messages. You can extend up to 50 channel messages per page.\""
+        },
+        "$expand": {
+          "type": "string",
+          "description": "Optional. OData $expand. The MCP page publishes the name only -- no grammar, no list of supported properties, and no statement of whether it is a comma-separated string or an array. Graph: \"Apply $expand to get the properties of channel messages that are replies. By default, a response can include up to 200 replies. For an operation that expands channel messages with more than 200 replies, use the request URL returned in replies@odata.nextLink to get the next page of replies.\" replies is the only relationship documented as expandable here."
+        }
+      },
+      "required": [
+        "team-id",
+        "channel-id"
+      ]
+    }
+  },
+  {
+    "name": "mcp_graph_teams_listChannels",
+    "description": "Lists channels in a team. Use the optional $select or $filter parameters to customize the results. Returns private and shared channels only if the caller is a member. Fails with a 403 if the caller lacks read rights or a 400 on invalid OData queries.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "team-id": {
+          "type": "string",
+          "description": "Required. The team to operate on, from the endpoint's {team-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show a GUID."
+        },
+        "$select": {
+          "type": "string",
+          "description": "Optional. OData $select. The MCP page publishes the name only -- no grammar, no list of supported properties, and no statement of whether it is a comma-separated string or an array. Graph advises using $select to exclude the expensive email and moderationSettings properties."
+        },
+        "$filter": {
+          "type": "string",
+          "description": "Optional. OData $filter. The MCP page publishes the name only -- no grammar, no list of supported properties, and no statement of whether it is a comma-separated string or an array. Graph documents $filter as supported and demonstrates exactly one expression: membershipType eq 'shared'."
+        }
+      },
+      "required": [
+        "team-id"
+      ]
+    }
+  },
+  {
+    "name": "mcp_graph_teams_listTeams",
+    "description": "Lists the joined teams of a specific user. Returns only memberships of that user, not all tenant teams. Returns a 403 if the caller can't query the user or a 404 if the ID is invalid.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "user-id": {
+          "type": "string",
+          "description": "Required. The user whose joined teams are listed, from the endpoint's {user-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph writes the same segment as {id | user-principal-name}, so both an object id and a UPN are accepted at the Graph layer."
+        }
+      },
+      "required": [
+        "user-id"
+      ]
+    }
+  },
+  {
+    "name": "mcp_graph_teams_postChannelMessage",
+    "description": "Posts a plain-text message to a channel. Requires team-id, channel-id, and body.content. Returns a 403 without ChannelMessage.Send, a 404 if channel not found, or a 400 if content is missing.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "team-id": {
+          "type": "string",
+          "description": "Required. The team to operate on, from the endpoint's {team-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show a GUID."
+        },
+        "channel-id": {
+          "type": "string",
+          "description": "Required. The channel to operate on, from the endpoint's {channel-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show the Teams thread form, e.g. 19:<hex>@thread.tacv2, sometimes URL-encoded."
+        },
+        "body": {
+          "type": "object",
+          "$ref": "#/$defs/ItemBody",
+          "description": "Required. The message body. The MCP page names the parameter body while its own prose speaks of body.content; Graph's request body is a chatMessage whose body property is an itemBody {content, contentType}. Graph: \"In the request body, supply a JSON representation of a chatMessage object. Only the body property is mandatory. All other properties are optional.\" Its minimal example omits contentType and gets \"text\" back; no page states a default, and no page says what this tool does with contentType html."
+        }
+      },
+      "required": [
+        "team-id",
+        "channel-id",
+        "body"
+      ],
+      "$defs": {
+        "ItemBody": {
+          "type": "object",
+          "description": "Represents properties of the body of an item, such as a message, event or group post.",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "The content of the item."
+            },
+            "contentType": {
+              "type": "string",
+              "enum": [
+                "text",
+                "html"
+              ],
+              "description": "The type of the content. Possible values are text and html."
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "mcp_graph_teams_replyToChannelMessage",
+    "description": "Replies to a message in a channel by using body.content. Only plain text is supported. Returns a 404 if the parent message isn't found, a 403 without rights, or a 400 for invalid content.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "team-id": {
+          "type": "string",
+          "description": "Required. The team to operate on, from the endpoint's {team-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show a GUID."
+        },
+        "channel-id": {
+          "type": "string",
+          "description": "Required. The channel to operate on, from the endpoint's {channel-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show the Teams thread form, e.g. 19:<hex>@thread.tacv2, sometimes URL-encoded."
+        },
+        "message-id": {
+          "type": "string",
+          "description": "Required. The message to operate on, from the endpoint's {message-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show a decimal string that looks like a millisecond epoch, e.g. 1616990032035, and warn that message IDs are unique within a chat/channel/reply-to-message but might be duplicated in other chats/channels/reply-to-messages."
+        },
+        "body": {
+          "type": "object",
+          "$ref": "#/$defs/ItemBody",
+          "description": "Required. The message body. The MCP page names the parameter body while its own prose speaks of body.content; Graph's request body is a chatMessage whose body property is an itemBody {content, contentType}. Graph: \"In the request body, supply a JSON representation of a message object. Only the body property is mandatory. Other properties are optional.\" The thread is selected by the {message-id} path segment; chatMessage.replyToId is read-only and is echoed back as the parent id."
+        }
+      },
+      "required": [
+        "team-id",
+        "channel-id",
+        "message-id",
+        "body"
+      ],
+      "$defs": {
+        "ItemBody": {
+          "type": "object",
+          "description": "Represents properties of the body of an item, such as a message, event or group post.",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "The content of the item."
+            },
+            "contentType": {
+              "type": "string",
+              "enum": [
+                "text",
+                "html"
+              ],
+              "description": "The type of the content. Possible values are text and html."
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "mcp_graph_teams_updateChannel",
+    "description": "Updates a channel with a new displayName or description. Restrictions might apply to special channels like General. Returns a 403 without rights, a 409 on duplicate names, or a 400 for invalid input.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "team-id": {
+          "type": "string",
+          "description": "Required. The team to operate on, from the endpoint's {team-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show a GUID."
+        },
+        "channel-id": {
+          "type": "string",
+          "description": "Required. The channel to operate on, from the endpoint's {channel-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show the Teams thread form, e.g. 19:<hex>@thread.tacv2, sometimes URL-encoded."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "Optional. Channel name as it will appear to the user in Microsoft Teams. The maximum length is 50 characters. (The limit is Graph's; the MCP page states none.)"
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional textual description for the channel. No maximum length is published for this property on either layer."
+        }
+      },
+      "required": [
+        "team-id",
+        "channel-id"
+      ]
+    }
+  },
+  {
+    "name": "mcp_graph_teams_updateChannelMember",
+    "description": "Updates a member's role in a private or shared channel by changing roles. Standard channels inherit roles from the team and usually reject updates. Returns a 400 if attempted on standard channels, a 403 if unauthorized, or a 404 if member not found.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "team-id": {
+          "type": "string",
+          "description": "Required. The team to operate on, from the endpoint's {team-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show a GUID."
+        },
+        "channel-id": {
+          "type": "string",
+          "description": "Required. The channel to operate on, from the endpoint's {channel-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. Graph's documented examples show the Teams thread form, e.g. 19:<hex>@thread.tacv2, sometimes URL-encoded."
+        },
+        "membership-id": {
+          "type": "string",
+          "description": "Required. The membership record to update, from the endpoint's {membership-id} path segment. The MCP page publishes this parameter's NAME only -- no type, no format and no per-parameter prose. Whether the wire argument is literally this path-segment spelling is not stated anywhere. This is the opaque id that listChannelMembers returns as conversationMember.id -- distinct from the member's Entra userId."
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Required. Graph's request-body table for this operation is a single row: \"The role for the user. Must be owner or empty. Guest users are automatically stamped with guest role and this value cannot be updated.\" So the two documented values are [\"owner\"] and []; there is no documented member value for this operation. No closed enum is published at either layer."
+        }
+      },
+      "required": [
+        "team-id",
+        "channel-id",
+        "membership-id",
+        "roles"
+      ]
+    }
+  }
+]
